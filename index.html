@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forge -- Autonomous Coding System</title>
+
+  <!-- Google Fonts: Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'forge-black': '#0D0907',
+            'forge-charcoal': '#1A1410',
+            'forge-gray': '#2A2118',
+            'forge-brown': '#3D2E1F',
+            'forge-amber': '#F59E0B',
+            'forge-gold': '#FBBF24',
+            'forge-coral': '#F97316',
+            'forge-red': '#EF4444',
+            'forge-saffron': '#F4C430',
+            'forge-cream': '#FEF3C7',
+            'forge-tan': '#D4A574',
+            'forge-offwhite': '#FFFBEB',
+            'forge-node-default': '#92400E',
+            'forge-node-active': '#F59E0B',
+            'forge-node-complete': '#D4A017',
+            'forge-edge-default': '#78350F',
+            'forge-edge-active': '#FB923C',
+            'forge-particle': '#FDE68A',
+          },
+          fontFamily: {
+            'inter': ['Inter', 'system-ui', 'sans-serif'],
+            'mono': ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- React 18 UMD -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/MotionPathPlugin.min.js"></script>
+
+  <style>
+    /* Base styles */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: auto; }
+    body {
+      background-color: #0D0907;
+      color: #FEF3C7;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar styling (WebKit) */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #1A1410; }
+    ::-webkit-scrollbar-thumb { background: #78350F; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #92400E; }
+
+    /* Code block styling */
+    .code-block {
+      background: #1A1410;
+      border: 1px solid #78350F;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    /* Glow effects */
+    .glow-amber { filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.4)); }
+    .glow-gold { filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.4)); }
+    .glow-coral { filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.4)); }
+
+    .box-glow-amber { box-shadow: 0 0 20px rgba(245, 158, 11, 0.3); }
+    .box-glow-gold { box-shadow: 0 0 20px rgba(251, 191, 36, 0.3); }
+    .box-glow-coral { box-shadow: 0 0 20px rgba(249, 115, 22, 0.3); }
+
+    /* Pulse animation for glowing elements */
+    @keyframes glowPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.3)); }
+      50% { filter: drop-shadow(0 0 20px rgba(245, 158, 11, 0.6)); }
+    }
+    .glow-pulse { animation: glowPulse 2s ease-in-out infinite; }
+
+    /* Chapter section base */
+    .chapter {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Syntax highlight colors (warm only) */
+    .syn-keyword { color: #F59E0B; }
+    .syn-string { color: #FBBF24; }
+    .syn-comment { color: #D4A574; opacity: 0.6; }
+    .syn-function { color: #F97316; }
+    .syn-number { color: #FDE68A; }
+    .syn-type { color: #F4C430; }
+    .syn-punctuation { color: #D4A574; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    /* ===================================================================
+       FORGE EXPLAINER ANIMATION
+       Single-file React + GSAP ScrollTrigger cinematic walkthrough
+       =================================================================== */
+
+    const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+    // Register GSAP plugins
+    gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
+
+    // ─── CONSTANTS ─────────────────────────────────────────────────────
+    const CHAPTERS = [
+      { id: 'hero', name: 'Forge' },
+      { id: 'brainstorm', name: 'Brainstorm' },
+      { id: 'complexity', name: 'Complexity' },
+      { id: 'capability', name: 'Capabilities' },
+      { id: 'planning', name: 'Planning' },
+      { id: 'loop', name: 'Three-Layer Loop' },
+      { id: 'execution', name: 'Execution' },
+      { id: 'research', name: 'Research' },
+      { id: 'stophook', name: 'Stop Hook' },
+      { id: 'review', name: 'Review' },
+      { id: 'circuit', name: 'Circuit Breakers' },
+      { id: 'context', name: 'Context Reset' },
+      { id: 'budget', name: 'Token Budget' },
+      { id: 'verification', name: 'Verification' },
+      { id: 'backprop', name: 'Backpropagation' },
+      { id: 'multirepo', name: 'Multi-Repo' },
+      { id: 'complete', name: 'Complete' },
+    ];
+
+    // ─── NAVIGATION OVERLAY ───────────────────────────────────────────
+    function NavigationOverlay() {
+      const [progress, setProgress] = useState(0);
+      const [activeChapter, setActiveChapter] = useState(0);
+      const [autoPlay, setAutoPlay] = useState(false);
+      const autoPlayRef = useRef(false);
+      const rafRef = useRef(null);
+
+      useEffect(() => {
+        const onScroll = () => {
+          const scrollTop = window.scrollY;
+          const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = scrollHeight > 0 ? scrollTop / scrollHeight : 0;
+          setProgress(pct);
+
+          // Determine active chapter
+          const sections = document.querySelectorAll('.chapter');
+          let current = 0;
+          sections.forEach((section, i) => {
+            const rect = section.getBoundingClientRect();
+            if (rect.top <= window.innerHeight / 2) {
+              current = i;
+            }
+          });
+          setActiveChapter(current);
+        };
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+      }, []);
+
+      // Auto-play logic
+      useEffect(() => {
+        autoPlayRef.current = autoPlay;
+        if (autoPlay) {
+          const scrollStep = () => {
+            if (!autoPlayRef.current) return;
+            const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const currentScroll = window.scrollY;
+            if (currentScroll < scrollHeight) {
+              window.scrollBy(0, 1.5);
+              rafRef.current = requestAnimationFrame(scrollStep);
+            } else {
+              setAutoPlay(false);
+            }
+          };
+          rafRef.current = requestAnimationFrame(scrollStep);
+        } else {
+          if (rafRef.current) cancelAnimationFrame(rafRef.current);
+        }
+        return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
+      }, [autoPlay]);
+
+      // Spacebar toggle
+      useEffect(() => {
+        const onKey = (e) => {
+          if (e.code === 'Space' && e.target === document.body) {
+            e.preventDefault();
+            setAutoPlay(prev => !prev);
+          }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, []);
+
+      const scrollToChapter = useCallback((index) => {
+        const sections = document.querySelectorAll('.chapter');
+        if (sections[index]) {
+          sections[index].scrollIntoView({ behavior: 'smooth' });
+        }
+      }, []);
+
+      return (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: 9999, pointerEvents: 'none' }}>
+          {/* Progress bar */}
+          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '3px', background: '#2A2118' }}>
+            <div style={{
+              height: '100%',
+              width: `${progress * 100}%`,
+              background: '#F59E0B',
+              transition: 'width 0.1s linear',
+            }} />
+          </div>
+
+          {/* Chapter dots */}
+          <div style={{
+            position: 'absolute',
+            right: '20px',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+            alignItems: 'center',
+            pointerEvents: 'auto',
+          }}>
+            {CHAPTERS.map((ch, i) => (
+              <div key={ch.id} style={{ position: 'relative' }} className="group">
+                <button
+                  onClick={() => scrollToChapter(i)}
+                  title={ch.name}
+                  style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    border: 'none',
+                    cursor: 'pointer',
+                    background: i === activeChapter ? '#F59E0B' : '#78350F',
+                    transition: 'background 0.3s, box-shadow 0.3s',
+                    boxShadow: i === activeChapter ? '0 0 8px rgba(245, 158, 11, 0.5)' : 'none',
+                  }}
+                />
+              </div>
+            ))}
+            {/* Chapter counter */}
+            <span style={{
+              fontFamily: 'Inter, sans-serif',
+              fontSize: '12px',
+              color: '#D4A574',
+              marginTop: '8px',
+              whiteSpace: 'nowrap',
+            }}>
+              {String(activeChapter + 1).padStart(2, '0')} / {String(CHAPTERS.length).padStart(2, '0')}
+            </span>
+          </div>
+
+          {/* Auto-play toggle */}
+          <button
+            onClick={() => setAutoPlay(prev => !prev)}
+            style={{
+              position: 'absolute',
+              bottom: '24px',
+              right: '24px',
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              border: '1px solid #78350F',
+              background: '#1A1410',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              pointerEvents: 'auto',
+              transition: 'border-color 0.3s',
+            }}
+            title={autoPlay ? 'Pause auto-play' : 'Start auto-play'}
+          >
+            {autoPlay ? (
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <rect x="2" y="1" width="3" height="12" rx="1" fill="#F59E0B" />
+                <rect x="9" y="1" width="3" height="12" rx="1" fill="#F59E0B" />
+              </svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M3 1.5L12 7L3 12.5V1.5Z" fill="#F59E0B" />
+              </svg>
+            )}
+          </button>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: HERO ────────────────────────────────────────────────
+    function HeroChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=100%',
+              scrub: 1,
+              snap: { snapTo: 1, duration: { min: 0.3, max: 0.5 }, ease: 'power2.inOut' },
+            },
+          });
+
+          // Letter stagger
+          tl.from('.hero-letter', {
+            opacity: 0,
+            y: 30,
+            stagger: 0.1,
+            duration: 0.3,
+          }, 0)
+          // Glow pulse
+          .to('.hero-title', {
+            textShadow: '0 0 20px rgba(245, 158, 11, 0.5), 0 0 40px rgba(245, 158, 11, 0.2)',
+            duration: 0.3,
+          }, 0.4)
+          // Tagline
+          .from('.hero-tagline', {
+            opacity: 0,
+            y: 15,
+            duration: 0.3,
+          }, 0.6)
+          // Subtitle
+          .from('.hero-subtitle', {
+            opacity: 0,
+            y: 10,
+            duration: 0.3,
+          }, 0.8)
+          // Chevron
+          .from('.hero-chevron', {
+            opacity: 0,
+            duration: 0.2,
+          }, 0.85);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      const letters = 'FORGE'.split('');
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-hero" style={{ background: '#0D0907' }}>
+          <div style={{ textAlign: 'center' }}>
+            <div className="hero-title" style={{ display: 'flex', justifyContent: 'center', gap: '4px' }}>
+              {letters.map((letter, i) => (
+                <span
+                  key={i}
+                  className="hero-letter"
+                  style={{
+                    fontFamily: 'Inter, sans-serif',
+                    fontWeight: 900,
+                    fontSize: '96px',
+                    color: '#FEF3C7',
+                    display: 'inline-block',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  {letter}
+                </span>
+              ))}
+            </div>
+            <p className="hero-tagline" style={{
+              fontFamily: 'Inter, sans-serif',
+              fontWeight: 500,
+              fontSize: '24px',
+              color: '#D4A574',
+              marginTop: '16px',
+            }}>
+              Autonomous Coding System
+            </p>
+            <p className="hero-subtitle" style={{
+              fontFamily: 'Inter, sans-serif',
+              fontWeight: 400,
+              fontSize: '20px',
+              color: '#D4A574',
+              opacity: 0.7,
+              marginTop: '8px',
+            }}>
+              Building a Real-Time Chat App
+            </p>
+            <div className="hero-chevron" style={{ marginTop: '60px' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ animation: 'bounce 2s ease-in-out infinite' }}>
+                <path d="M6 9L12 15L18 9" stroke="#D4A574" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <style>{`
+                @keyframes bounce {
+                  0%, 100% { transform: translateY(0); }
+                  50% { transform: translateY(8px); }
+                }
+              `}</style>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: BRAINSTORM ──────────────────────────────────────────
+    function BrainstormChapter() {
+      const containerRef = useRef(null);
+
+      const qaPairs = [
+        { q: 'What transport protocol for real-time messaging?', a: 'WebSocket with fallback to SSE' },
+        { q: 'Authentication method?', a: 'JWT with refresh token rotation' },
+        { q: 'Message persistence backend?', a: 'PostgreSQL via Supabase' },
+        { q: 'Real-time features beyond messaging?', a: 'Typing indicators, presence, read receipts' },
+      ];
+
+      const specs = [
+        'R001: WebSocket Connection Management',
+        'R002: JWT Authentication Flow',
+        'R003: Message Persistence Layer',
+        'R004: Real-Time Presence System',
+      ];
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=300%',
+              scrub: 1,
+            },
+          });
+
+          // Title
+          tl.from('.bs-title', { opacity: 0, y: 20, duration: 0.15 }, 0);
+          tl.from('.bs-subtitle', { opacity: 0, y: 10, duration: 0.15 }, 0.05);
+
+          // Q&A pairs stagger in
+          qaPairs.forEach((_, i) => {
+            const t = 0.08 + i * 0.12;
+            tl.from(`.bs-q-${i}`, { opacity: 0, x: -30, duration: 0.1 }, t);
+            tl.from(`.bs-a-${i}`, { opacity: 0, x: 30, duration: 0.1 }, t + 0.06);
+          });
+
+          // Spec panel slides in
+          tl.from('.bs-spec-panel', { opacity: 0, x: 60, duration: 0.15 }, 0.6);
+
+          // Spec lines typewriter (simulated with opacity stagger)
+          specs.forEach((_, i) => {
+            tl.from(`.bs-spec-${i}`, { opacity: 0, x: 10, duration: 0.08 }, 0.65 + i * 0.08);
+          });
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-brainstorm" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '1100px', width: '90%', display: 'flex', gap: '40px' }}>
+            {/* Left: Chat */}
+            <div style={{ flex: 1 }}>
+              <h2 className="bs-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Brainstorm</h2>
+              <p className="bs-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '24px' }}>forge-speccer</p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {qaPairs.map((pair, i) => (
+                  <React.Fragment key={i}>
+                    <div className={`bs-q-${i}`} style={{
+                      background: '#1A1410',
+                      borderLeft: '3px solid #F59E0B',
+                      borderRadius: '0 8px 8px 0',
+                      padding: '12px 16px',
+                      maxWidth: '85%',
+                      fontFamily: 'Inter',
+                      fontSize: '15px',
+                      color: '#FEF3C7',
+                    }}>{pair.q}</div>
+                    <div className={`bs-a-${i}`} style={{
+                      background: '#2A2118',
+                      borderRight: '3px solid #FBBF24',
+                      borderRadius: '8px 0 0 8px',
+                      padding: '12px 16px',
+                      maxWidth: '85%',
+                      alignSelf: 'flex-end',
+                      fontFamily: 'Inter',
+                      fontSize: '15px',
+                      color: '#FBBF24',
+                    }}>{pair.a}</div>
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Spec output */}
+            <div className="bs-spec-panel" style={{ flex: 1 }}>
+              <div className="code-block" style={{ height: '100%', minHeight: '320px' }}>
+                <p style={{ color: '#D4A574', fontSize: '12px', fontFamily: 'JetBrains Mono', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Generated Spec</p>
+                {specs.map((spec, i) => {
+                  const [rNum, ...rest] = spec.split(': ');
+                  return (
+                    <div key={i} className={`bs-spec-${i}`} style={{
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: '14px',
+                      lineHeight: 1.8,
+                      marginBottom: '8px',
+                    }}>
+                      <span style={{ color: '#F59E0B' }}>{rNum}:</span>
+                      <span style={{ color: '#FEF3C7' }}> {rest.join(': ')}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: COMPLEXITY DETECTION ─────────────────────────────────
+    function ComplexityChapter() {
+      const containerRef = useRef(null);
+
+      const factors = [
+        'Multi-file changes: YES',
+        'External integrations: 3 (WebSocket, Supabase, JWT)',
+        'Test complexity: HIGH',
+        'Cross-cutting concerns: Auth, Real-time, Persistence',
+      ];
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=200%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.cx-title', { opacity: 0, y: 20, duration: 0.1 }, 0);
+          tl.from('.cx-subtitle', { opacity: 0, duration: 0.1 }, 0.05);
+
+          // Gauge needle sweep
+          tl.fromTo('.cx-needle', { rotation: -90 }, { rotation: 60, duration: 0.4, transformOrigin: '50% 100%' }, 0.1);
+
+          // Factors stagger
+          factors.forEach((_, i) => {
+            tl.from(`.cx-factor-${i}`, { opacity: 0, x: -20, duration: 0.08 }, 0.55 + i * 0.06);
+          });
+
+          // Verdict
+          tl.from('.cx-verdict', { opacity: 0, scale: 0.9, duration: 0.15 }, 0.85);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-complexity" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '800px', width: '90%', textAlign: 'center' }}>
+            <h2 className="cx-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Complexity Detection</h2>
+            <p className="cx-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '40px' }}>forge-complexity</p>
+
+            {/* SVG Gauge */}
+            <svg viewBox="0 0 300 180" style={{ maxWidth: '400px', width: '100%', margin: '0 auto 32px' }}>
+              {/* Gauge arc segments */}
+              <path d="M 40 150 A 110 110 0 0 1 120 42" stroke="#78350F" strokeWidth="20" fill="none" strokeLinecap="round" />
+              <path d="M 125 40 A 110 110 0 0 1 175 40" stroke="#92400E" strokeWidth="20" fill="none" strokeLinecap="round" />
+              <path d="M 180 42 A 110 110 0 0 1 260 150" stroke="#F59E0B" strokeWidth="20" fill="none" strokeLinecap="round" />
+
+              {/* Labels */}
+              <text x="55" y="170" fill="#78350F" fontFamily="Inter" fontSize="11" fontWeight="600">quick</text>
+              <text x="130" y="25" fill="#92400E" fontFamily="Inter" fontSize="11" fontWeight="600">standard</text>
+              <text x="225" y="170" fill="#F59E0B" fontFamily="Inter" fontSize="11" fontWeight="600">thorough</text>
+
+              {/* Needle */}
+              <line className="cx-needle" x1="150" y1="150" x2="150" y2="50" stroke="#FEF3C7" strokeWidth="3" strokeLinecap="round" />
+              <circle cx="150" cy="150" r="6" fill="#FEF3C7" />
+            </svg>
+
+            {/* Factors */}
+            <div style={{ textAlign: 'left', maxWidth: '500px', margin: '0 auto' }}>
+              {factors.map((factor, i) => (
+                <div key={i} className={`cx-factor-${i}`} style={{
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  fontFamily: 'Inter', fontSize: '15px', color: '#FEF3C7',
+                  padding: '8px 0',
+                }}>
+                  <svg width="16" height="16" viewBox="0 0 16 16">
+                    <path d="M3 8L6.5 11.5L13 4.5" stroke="#FBBF24" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  {factor}
+                </div>
+              ))}
+            </div>
+
+            {/* Verdict */}
+            <div className="cx-verdict box-glow-amber" style={{
+              background: '#1A1410',
+              border: '1px solid #F59E0B',
+              borderRadius: '12px',
+              padding: '16px 32px',
+              display: 'inline-block',
+              marginTop: '32px',
+            }}>
+              <span style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '24px', color: '#F59E0B' }}>
+                Recommended Depth: THOROUGH
+              </span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: CAPABILITY DISCOVERY ─────────────────────────────────
+    function CapabilityChapter() {
+      const containerRef = useRef(null);
+
+      const capabilities = {
+        mcp: [
+          { name: 'supabase', relevant: true },
+          { name: 'firebase', relevant: false },
+          { name: 'playwright', relevant: true },
+          { name: 'context7', relevant: true },
+        ],
+        cli: [
+          { name: 'gh', relevant: true },
+          { name: 'vercel', relevant: false },
+          { name: 'docker', relevant: false },
+          { name: 'ffmpeg', relevant: false },
+          { name: 'stripe', relevant: false },
+        ],
+        skills: [
+          { name: 'webapp-testing', relevant: true },
+          { name: 'playwright', relevant: true },
+          { name: 'frontend-design', relevant: false },
+        ],
+      };
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=200%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.cap-title', { opacity: 0, y: 20, duration: 0.1 }, 0);
+          tl.from('.cap-center', { opacity: 0, scale: 0, duration: 0.15 }, 0.1);
+
+          // MCP nodes
+          capabilities.mcp.forEach((_, i) => {
+            tl.from(`.cap-mcp-${i}`, { opacity: 0, scale: 0, duration: 0.1 }, 0.2 + i * 0.05);
+          });
+          // CLI nodes
+          capabilities.cli.forEach((_, i) => {
+            tl.from(`.cap-cli-${i}`, { opacity: 0, scale: 0, duration: 0.1 }, 0.25 + i * 0.05);
+          });
+          // Skill nodes
+          capabilities.skills.forEach((_, i) => {
+            tl.from(`.cap-skill-${i}`, { opacity: 0, scale: 0, duration: 0.1 }, 0.3 + i * 0.05);
+          });
+
+          tl.from('.cap-count', { opacity: 0, duration: 0.1 }, 0.7);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      const allCaps = [...capabilities.mcp, ...capabilities.cli, ...capabilities.skills];
+
+      // Layout nodes in a radial pattern
+      const renderNodes = (items, prefix, startAngle, endAngle, radius, color) => {
+        const angleStep = (endAngle - startAngle) / (items.length + 1);
+        return items.map((item, i) => {
+          const angle = (startAngle + angleStep * (i + 1)) * (Math.PI / 180);
+          const x = 250 + Math.cos(angle) * radius;
+          const y = 200 + Math.sin(angle) * radius;
+          return (
+            <g key={`${prefix}-${i}`} className={`cap-${prefix}-${i}`}>
+              <line x1="250" y1="200" x2={x} y2={y} stroke="#78350F" strokeWidth="1" />
+              <rect x={x - 45} y={y - 12} width="90" height="24" rx="6" fill={item.relevant ? color : '#2A2118'} opacity={item.relevant ? 1 : 0.4} />
+              <text x={x} y={y + 4} textAnchor="middle" fill={item.relevant ? '#0D0907' : '#D4A574'} fontFamily="JetBrains Mono" fontSize="10" fontWeight="500">{item.name}</text>
+            </g>
+          );
+        });
+      };
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-capability" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '900px', width: '90%', textAlign: 'center' }}>
+            <h2 className="cap-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '24px' }}>Capability Discovery</h2>
+
+            <svg viewBox="0 0 500 400" style={{ maxWidth: '700px', width: '100%' }}>
+              {/* Center hub */}
+              <g className="cap-center">
+                <circle cx="250" cy="200" r="30" fill="#F59E0B" />
+                <text x="250" y="204" textAnchor="middle" fill="#0D0907" fontFamily="Inter" fontSize="12" fontWeight="700">Forge</text>
+              </g>
+
+              {/* Category labels */}
+              <text x="100" y="60" fill="#F97316" fontFamily="Inter" fontSize="11" fontWeight="600">MCP Servers</text>
+              <text x="350" y="60" fill="#FBBF24" fontFamily="Inter" fontSize="11" fontWeight="600">CLI Tools</text>
+              <text x="210" y="380" fill="#F59E0B" fontFamily="Inter" fontSize="11" fontWeight="600">Skills</text>
+
+              {renderNodes(capabilities.mcp, 'mcp', 200, 310, 130, '#F97316')}
+              {renderNodes(capabilities.cli, 'cli', 230, 330, 150, '#FBBF24')}
+              {renderNodes(capabilities.skills, 'skill', 100, 170, 140, '#F59E0B')}
+            </svg>
+
+            <p className="cap-count" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginTop: '16px' }}>
+              Discovered: {allCaps.length}/{allCaps.length}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: PLANNING DAG ────────────────────────────────────────
+    function PlanningChapter() {
+      const containerRef = useRef(null);
+
+      const tiers = [
+        { label: 'Foundation', tasks: ['Database Schema', 'Auth Module', 'Project Scaffold'] },
+        { label: 'Core', tasks: ['WebSocket Server', 'Message Service', 'Presence Engine'] },
+        { label: 'Integration', tasks: ['Chat UI Components', 'E2E Test Suite', 'Deploy Pipeline'] },
+      ];
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=250%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.dag-title', { opacity: 0, y: 20, duration: 0.1 }, 0);
+          tl.from('.dag-subtitle', { opacity: 0, duration: 0.1 }, 0.05);
+
+          // Tier 1 nodes
+          [0, 1, 2].forEach(i => {
+            tl.from(`.dag-t0-${i}`, { opacity: 0, scale: 0.5, duration: 0.1 }, 0.1 + i * 0.05);
+          });
+          tl.from('.dag-label-0', { opacity: 0, x: -20, duration: 0.1 }, 0.28);
+
+          // Edges from tier 1 to tier 2
+          tl.from('.dag-edge-01', { strokeDashoffset: 200, duration: 0.1 }, 0.3);
+
+          // Tier 2 nodes
+          [0, 1, 2].forEach(i => {
+            tl.from(`.dag-t1-${i}`, { opacity: 0, scale: 0.5, duration: 0.1 }, 0.35 + i * 0.05);
+          });
+          tl.from('.dag-label-1', { opacity: 0, x: -20, duration: 0.1 }, 0.53);
+
+          // Edges from tier 2 to tier 3
+          tl.from('.dag-edge-12', { strokeDashoffset: 200, duration: 0.1 }, 0.55);
+
+          // Tier 3 nodes
+          [0, 1, 2].forEach(i => {
+            tl.from(`.dag-t2-${i}`, { opacity: 0, scale: 0.5, duration: 0.1 }, 0.6 + i * 0.05);
+          });
+          tl.from('.dag-label-2', { opacity: 0, x: -20, duration: 0.1 }, 0.78);
+
+          // Summary
+          tl.from('.dag-summary', { opacity: 0, y: 10, duration: 0.1 }, 0.9);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      const nodeWidth = 160;
+      const nodeHeight = 40;
+      const tierGap = 100;
+      const nodeGap = 180;
+      const startX = 120;
+      const startY = 60;
+
+      const getNodePos = (tier, idx) => ({
+        x: startX + idx * nodeGap,
+        y: startY + tier * tierGap,
+      });
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-planning" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '900px', width: '90%', textAlign: 'center' }}>
+            <h2 className="dag-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Planning</h2>
+            <p className="dag-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '32px' }}>forge-planner</p>
+
+            <svg viewBox="0 0 660 380" style={{ maxWidth: '800px', width: '100%' }}>
+              <defs>
+                <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                  <path d="M0,0 L8,3 L0,6" fill="#FB923C" />
+                </marker>
+              </defs>
+
+              {/* Edges tier 0 -> tier 1 */}
+              <g className="dag-edge-01">
+                {[0, 1, 2].map(from => [0, 1, 2].filter(to => {
+                  // DB->Message, Auth->WS, Scaffold->all
+                  return (from === 0 && to === 1) || (from === 1 && to === 0) || (from === 2 && to >= 0 && to <= 2);
+                }).map(to => {
+                  const f = getNodePos(0, from);
+                  const t = getNodePos(1, to);
+                  return (
+                    <line key={`e01-${from}-${to}`}
+                      x1={f.x + nodeWidth / 2} y1={f.y + nodeHeight}
+                      x2={t.x + nodeWidth / 2} y2={t.y}
+                      stroke="#78350F" strokeWidth="1.5" markerEnd="url(#arrowhead)"
+                      strokeDasharray="200" strokeDashoffset="0"
+                    />
+                  );
+                }))}
+              </g>
+
+              {/* Edges tier 1 -> tier 2 */}
+              <g className="dag-edge-12">
+                {[0, 1, 2].map(from => [0, 1, 2].filter(to => {
+                  return (from === 0 && to === 0) || (from === 1 && to === 0) || (from === 2 && to === 0) ||
+                         (from === 0 && to === 1) || (from === 1 && to === 1) || (from === 2 && to === 2);
+                }).map(to => {
+                  const f = getNodePos(1, from);
+                  const t = getNodePos(2, to);
+                  return (
+                    <line key={`e12-${from}-${to}`}
+                      x1={f.x + nodeWidth / 2} y1={f.y + nodeHeight}
+                      x2={t.x + nodeWidth / 2} y2={t.y}
+                      stroke="#78350F" strokeWidth="1.5" markerEnd="url(#arrowhead)"
+                      strokeDasharray="200" strokeDashoffset="0"
+                    />
+                  );
+                }))}
+              </g>
+
+              {/* Nodes */}
+              {tiers.map((tier, ti) => (
+                <React.Fragment key={ti}>
+                  {/* Tier label */}
+                  <text className={`dag-label-${ti}`} x="10" y={getNodePos(ti, 0).y + nodeHeight / 2 + 4}
+                    fill="#FBBF24" fontFamily="Inter" fontSize="13" fontWeight="600">{tier.label}</text>
+
+                  {tier.tasks.map((task, ni) => {
+                    const pos = getNodePos(ti, ni);
+                    return (
+                      <g key={`${ti}-${ni}`} className={`dag-t${ti}-${ni}`}>
+                        <rect x={pos.x} y={pos.y} width={nodeWidth} height={nodeHeight} rx="8"
+                          fill="#92400E" />
+                        <text x={pos.x + nodeWidth / 2} y={pos.y + nodeHeight / 2 + 4}
+                          textAnchor="middle" fill="#FEF3C7" fontFamily="Inter" fontSize="11" fontWeight="500">{task}</text>
+                      </g>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </svg>
+
+            <p className="dag-summary" style={{ fontFamily: 'Inter', fontSize: '16px', color: '#D4A574', marginTop: '16px' }}>
+              9 tasks across 3 tiers
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: THREE-LAYER LOOP ────────────────────────────────────
+    function LoopChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=250%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.loop-title', { opacity: 0, y: 20, duration: 0.1 }, 0);
+          tl.from('.loop-outer', { opacity: 0, scale: 0.8, duration: 0.2 }, 0.1);
+          tl.from('.loop-middle', { opacity: 0, scale: 0.8, duration: 0.2 }, 0.25);
+          tl.from('.loop-inner', { opacity: 0, scale: 0.8, duration: 0.2 }, 0.4);
+          tl.from('.loop-legend', { opacity: 0, y: 10, duration: 0.15 }, 0.7);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-loop" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '800px', width: '90%', textAlign: 'center' }}>
+            <h2 className="loop-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '32px' }}>The Three-Layer Loop</h2>
+
+            <svg viewBox="0 0 500 400" style={{ maxWidth: '600px', width: '100%' }}>
+              {/* Outer ring - Phase Loop */}
+              <g className="loop-outer">
+                <rect x="30" y="30" width="440" height="340" rx="24" fill="none" stroke="#F97316" strokeWidth="2" strokeDasharray="8 4" />
+                <text x="250" y="55" textAnchor="middle" fill="#F97316" fontFamily="Inter" fontSize="13" fontWeight="600">Phase Loop</text>
+                <text x="250" y="355" textAnchor="middle" fill="#F97316" fontFamily="Inter" fontSize="10" opacity="0.7">Brainstorm -&gt; Plan -&gt; Execute -&gt; Verify</text>
+              </g>
+
+              {/* Middle ring - Task Loop */}
+              <g className="loop-middle">
+                <rect x="70" y="70" width="360" height="260" rx="20" fill="none" stroke="#FBBF24" strokeWidth="2" strokeDasharray="8 4" />
+                <text x="250" y="90" textAnchor="middle" fill="#FBBF24" fontFamily="Inter" fontSize="12" fontWeight="600">Task Loop</text>
+                <text x="250" y="318" textAnchor="middle" fill="#FBBF24" fontFamily="Inter" fontSize="10" opacity="0.7">Pick Task -&gt; Implement -&gt; Test -&gt; Review</text>
+              </g>
+
+              {/* Inner ring - Quality Loop */}
+              <g className="loop-inner">
+                <rect x="120" y="110" width="260" height="180" rx="16" fill="none" stroke="#F59E0B" strokeWidth="2" strokeDasharray="6 3" />
+                <text x="250" y="130" textAnchor="middle" fill="#F59E0B" fontFamily="Inter" fontSize="12" fontWeight="600">Quality Loop</text>
+                <text x="250" y="275" textAnchor="middle" fill="#F59E0B" fontFamily="Inter" fontSize="10" opacity="0.7">Write -&gt; Run Tests -&gt; Fix -&gt; Pass</text>
+
+                {/* Directional arrows inside inner ring */}
+                <g opacity="0.6">
+                  <path d="M170 200 L330 200" stroke="#F59E0B" strokeWidth="1" markerEnd="url(#arrowhead)" />
+                  <path d="M330 200 L330 240" stroke="#F59E0B" strokeWidth="1" markerEnd="url(#arrowhead)" />
+                  <path d="M330 240 L170 240" stroke="#F59E0B" strokeWidth="1" markerEnd="url(#arrowhead)" />
+                  <path d="M170 240 L170 200" stroke="#F59E0B" strokeWidth="1" markerEnd="url(#arrowhead)" />
+                </g>
+              </g>
+            </svg>
+
+            <div className="loop-legend" style={{
+              fontFamily: 'Inter', fontSize: '13px', color: '#D4A574',
+              display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '16px',
+            }}>
+              <span><span style={{ color: '#F97316' }}>Outer</span>: per-phase</span>
+              <span><span style={{ color: '#FBBF24' }}>Middle</span>: per-task</span>
+              <span><span style={{ color: '#F59E0B' }}>Inner</span>: per-quality-check</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: EXECUTION (TDD) ─────────────────────────────────────
+    function ExecutionChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=300%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.exec-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+          tl.from('.exec-task-pill', { opacity: 0, scale: 0.9, duration: 0.08 }, 0.05);
+
+          // RED phase
+          tl.from('.exec-red', { opacity: 0, x: -30, duration: 0.1 }, 0.1);
+          tl.to('.exec-red', { opacity: 1, scale: 1, duration: 0.01 }, 0.1);
+
+          // GREEN phase - dim red, show green
+          tl.to('.exec-red', { opacity: 0.3, scale: 0.95, duration: 0.08 }, 0.35);
+          tl.from('.exec-green', { opacity: 0, x: -30, duration: 0.1 }, 0.35);
+
+          // REFACTOR phase - dim green, show refactor
+          tl.to('.exec-green', { opacity: 0.3, scale: 0.95, duration: 0.08 }, 0.65);
+          tl.from('.exec-refactor', { opacity: 0, x: -30, duration: 0.1 }, 0.65);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      const Panel = ({ className, title, titleColor, code, result, resultColor }) => (
+        <div className={className} style={{
+          background: '#1A1410',
+          border: '1px solid #3D2E1F',
+          borderRadius: '12px',
+          padding: '20px',
+          flex: 1,
+          minWidth: '280px',
+        }}>
+          <h3 style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '18px', color: titleColor, marginBottom: '12px' }}>{title}</h3>
+          <div className="code-block" style={{ fontSize: '13px', marginBottom: '12px', whiteSpace: 'pre-wrap' }}>
+            <code style={{ color: '#FEF3C7' }}>{code}</code>
+          </div>
+          <div style={{
+            fontFamily: 'JetBrains Mono', fontSize: '13px',
+            background: '#0D0907', borderRadius: '6px', padding: '8px 12px',
+            color: resultColor,
+          }}>
+            {result}
+          </div>
+        </div>
+      );
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-execution" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '1100px', width: '90%' }}>
+            <h2 className="exec-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Execution</h2>
+            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '8px' }}>forge-executor -- TDD Cycle</p>
+            <div className="exec-task-pill" style={{
+              display: 'inline-block', background: '#2A2118', borderRadius: '20px',
+              padding: '6px 16px', fontFamily: 'Inter', fontSize: '14px', color: '#FBBF24', marginBottom: '24px',
+            }}>
+              Task: WebSocket Server
+            </div>
+
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+              <Panel
+                className="exec-red"
+                title="RED: Write Test"
+                titleColor="#F97316"
+                code={`test('client connects via\n  WebSocket', async () => {\n  const ws = new WebSocket(url);\n  expect(ws.readyState)\n    .toBe(CONNECTING);\n});`}
+                result="FAIL: 1 test failed"
+                resultColor="#F97316"
+              />
+              <Panel
+                className="exec-green"
+                title="GREEN: Implement"
+                titleColor="#FBBF24"
+                code={`const wss = new WebSocketServer({\n  port: config.WS_PORT\n});\nwss.on('connection', (ws) => {\n  ws.send('connected');\n});`}
+                result="PASS: 1 test passed"
+                resultColor="#FBBF24"
+              />
+              <Panel
+                className="exec-refactor"
+                title="REFACTOR"
+                titleColor="#F59E0B"
+                code={`export function createWSServer(\n  config: ServerConfig\n): WebSocketServer {\n  return new WebSocketServer({\n    port: config.WS_PORT,\n    ...\n  });\n}`}
+                result="PASS: 1 test passed, 0 warnings"
+                resultColor="#F59E0B"
+              />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: RESEARCH ────────────────────────────────────────────
+    function ResearchChapter() {
+      const containerRef = useRef(null);
+
+      const tiers = [
+        { label: 'Tier 1: Official Docs', detail: 'supabase.com/docs/auth', color: '#FBBF24' },
+        { label: 'Tier 2: Context7 / MCP', detail: 'Framework documentation', color: '#F59E0B' },
+        { label: 'Tier 3: Semantic Scholar', detail: 'Academic literature', color: '#D4A574' },
+        { label: 'Tier 4: Web Search', detail: 'Fallback only', color: '#78350F' },
+      ];
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=200%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.res-title', { opacity: 0, y: 20, duration: 0.1 }, 0);
+          tl.from('.res-trigger', { opacity: 0, x: -20, duration: 0.1 }, 0.05);
+
+          tiers.forEach((_, i) => {
+            tl.from(`.res-tier-${i}`, { opacity: 0, x: -30, duration: 0.1 }, 0.15 + i * 0.08);
+          });
+
+          // Search beam on tier 1
+          tl.from('.res-beam', { scaleX: 0, duration: 0.15, transformOrigin: 'left center' }, 0.45);
+          tl.from('.res-found', { opacity: 0, duration: 0.1 }, 0.6);
+
+          // Dim lower tiers (early exit)
+          tl.to('.res-tier-1, .res-tier-2, .res-tier-3', { opacity: 0.3, duration: 0.1 }, 0.65);
+
+          // Result panel
+          tl.from('.res-result', { opacity: 0, x: 40, duration: 0.15 }, 0.75);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-research" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '900px', width: '90%' }}>
+            <h2 className="res-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Research</h2>
+            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '24px' }}>forge-researcher</p>
+
+            {/* Trigger event */}
+            <div className="res-trigger" style={{
+              background: '#1A1410', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
+              padding: '12px 16px', marginBottom: '24px', fontFamily: 'Inter', fontSize: '14px', color: '#FEF3C7',
+            }}>
+              Task "JWT Auth Flow" requires implementation pattern research
+            </div>
+
+            <div style={{ display: 'flex', gap: '32px' }}>
+              {/* Left: Tier stack */}
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {tiers.map((tier, i) => (
+                  <div key={i} className={`res-tier-${i}`} style={{ position: 'relative' }}>
+                    <div style={{
+                      background: '#1A1410', border: `1px solid ${tier.color}33`,
+                      borderRadius: '8px', padding: '12px 16px',
+                    }}>
+                      <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '14px', color: tier.color }}>{tier.label}</div>
+                      <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#D4A574', marginTop: '2px' }}>{tier.detail}</div>
+                    </div>
+                    {i === 0 && (
+                      <>
+                        <div className="res-beam" style={{
+                          position: 'absolute', top: '50%', left: 0, right: 0, height: '2px',
+                          background: 'linear-gradient(90deg, #F59E0B, #FBBF24)', transform: 'translateY(-50%)',
+                        }} />
+                        <span className="res-found" style={{
+                          position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
+                          fontFamily: 'JetBrains Mono', fontSize: '11px', color: '#FBBF24',
+                        }}>
+                          Found: Supabase Auth v2 guide
+                        </span>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Right: Result */}
+              <div className="res-result" style={{ flex: 1 }}>
+                <div className="code-block" style={{ height: '100%' }}>
+                  <p style={{ color: '#D4A574', fontSize: '12px', fontFamily: 'JetBrains Mono', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Research Result</p>
+                  <div style={{ fontFamily: 'JetBrains Mono', fontSize: '13px', color: '#FEF3C7', lineHeight: 1.8 }}>
+                    <div><span className="syn-keyword">Pattern:</span> PKCE flow with</div>
+                    <div>  refresh token rotation</div>
+                    <div style={{ marginTop: '8px' }}><span className="syn-keyword">Source:</span> Supabase Auth v2</div>
+                    <div><span className="syn-keyword">Confidence:</span> <span style={{ color: '#FBBF24' }}>HIGH</span></div>
+                    <div style={{ marginTop: '8px' }}><span className="syn-keyword">Security:</span> Use PKCE, not</div>
+                    <div>  implicit grant flow</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: STOP HOOK STATE MACHINE ─────────────────────────────
+    function StopHookChapter() {
+      const containerRef = useRef(null);
+
+      const states = [
+        { id: 'running', label: 'RUNNING', fill: '#F59E0B', x: 250, y: 60 },
+        { id: 'testing', label: 'TESTS_FAILING', fill: '#F97316', x: 100, y: 160 },
+        { id: 'review', label: 'NEEDS_REVIEW', fill: '#FBBF24', x: 400, y: 160 },
+        { id: 'debug', label: 'NEEDS_DEBUG', fill: '#F97316', x: 100, y: 280 },
+        { id: 'blocked', label: 'BLOCKED', fill: '#92400E', x: 250, y: 340 },
+        { id: 'complete', label: 'COMPLETE', fill: '#D4A017', x: 400, y: 280 },
+      ];
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=300%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.sh-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+
+          // States appear
+          states.forEach((_, i) => {
+            tl.from(`.sh-state-${i}`, { opacity: 0, scale: 0.5, duration: 0.08 }, 0.05 + i * 0.04);
+          });
+
+          // Edges appear
+          tl.from('.sh-edges', { opacity: 0, duration: 0.15 }, 0.3);
+
+          // Token traversal
+          tl.fromTo('.sh-token', { opacity: 0 }, { opacity: 1, duration: 0.05 }, 0.5);
+          tl.to('.sh-token', { cx: 100, cy: 160, duration: 0.1 }, 0.55); // -> TESTS_FAILING
+          tl.to('.sh-token', { cx: 250, cy: 60, duration: 0.1 }, 0.65);  // -> RUNNING
+          tl.to('.sh-token', { cx: 400, cy: 160, duration: 0.1 }, 0.75); // -> NEEDS_REVIEW
+          tl.to('.sh-token', { cx: 250, cy: 60, duration: 0.1 }, 0.8);   // -> RUNNING
+          tl.to('.sh-token', { cx: 400, cy: 160, duration: 0.08 }, 0.85); // -> NEEDS_REVIEW
+          tl.to('.sh-token', { cx: 400, cy: 280, duration: 0.1 }, 0.93); // -> COMPLETE
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      const transitions = [
+        { from: [250, 60], to: [100, 160], label: 'test failure' },
+        { from: [100, 160], to: [250, 60], label: 'fix applied' },
+        { from: [100, 160], to: [100, 280], label: '3 failures' },
+        { from: [250, 60], to: [400, 160], label: 'impl complete' },
+        { from: [400, 160], to: [250, 60], label: 'review issues' },
+        { from: [400, 160], to: [400, 280], label: 'review PASS' },
+        { from: [100, 280], to: [250, 340], label: '3 debug attempts' },
+        { from: [250, 340], to: [250, 60], label: 'human intervention' },
+      ];
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-stophook" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '800px', width: '90%', textAlign: 'center' }}>
+            <h2 className="sh-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '42px', color: '#F59E0B', marginBottom: '24px' }}>Stop Hook State Machine</h2>
+
+            <svg viewBox="0 0 520 400" style={{ maxWidth: '700px', width: '100%' }}>
+              {/* Edges */}
+              <g className="sh-edges">
+                {transitions.map((t, i) => {
+                  const mx = (t.from[0] + t.to[0]) / 2;
+                  const my = (t.from[1] + t.to[1]) / 2;
+                  return (
+                    <g key={i}>
+                      <line x1={t.from[0]} y1={t.from[1]} x2={t.to[0]} y2={t.to[1]}
+                        stroke="#78350F" strokeWidth="1.5" markerEnd="url(#arrowhead)" />
+                      <text x={mx} y={my - 6} textAnchor="middle" fill="#D4A574"
+                        fontFamily="JetBrains Mono" fontSize="9">{t.label}</text>
+                    </g>
+                  );
+                })}
+              </g>
+
+              {/* State nodes */}
+              {states.map((s, i) => (
+                <g key={s.id} className={`sh-state-${i}`}>
+                  <rect x={s.x - 65} y={s.y - 18} width="130" height="36" rx="8" fill={s.fill} />
+                  <text x={s.x} y={s.y + 4} textAnchor="middle" fill="#0D0907"
+                    fontFamily="JetBrains Mono" fontSize="11" fontWeight="500">{s.label}</text>
+                </g>
+              ))}
+
+              {/* Animated token */}
+              <circle className="sh-token" cx="250" cy="60" r="6" fill="#FDE68A" opacity="0">
+                <animate attributeName="r" values="6;8;6" dur="1s" repeatCount="indefinite" />
+              </circle>
+            </svg>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: REVIEW ──────────────────────────────────────────────
+    function ReviewChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=300%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.rev-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+          tl.from('.rev-code', { opacity: 0, x: -30, duration: 0.12 }, 0.05);
+
+          // Reading cursor sweep
+          tl.fromTo('.rev-cursor', { top: '0%' }, { top: '90%', duration: 0.25 }, 0.15);
+
+          // ISSUES verdict
+          tl.from('.rev-issues', { opacity: 0, x: 30, duration: 0.1 }, 0.4);
+
+          // Fix montage
+          tl.to('.rev-issues', { opacity: 0, duration: 0.05 }, 0.6);
+          tl.from('.rev-fix-label', { opacity: 0, duration: 0.05 }, 0.62);
+          tl.to('.rev-fix-label', { opacity: 0, duration: 0.05 }, 0.72);
+
+          // PASS verdict
+          tl.from('.rev-pass', { opacity: 0, scale: 0.9, duration: 0.1 }, 0.75);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      const codeLines = [
+        { text: 'export class WebSocketServer {', cls: 'syn-keyword' },
+        { text: '  private connections: Map<string, WS>;', cls: '' },
+        { text: '', cls: '' },
+        { text: '  constructor(config: ServerConfig) {', cls: 'syn-function' },
+        { text: '    this.connections = new Map();', cls: '' },
+        { text: '    this.wss = new WSS({ port: config.port });', cls: '' },
+        { text: '  }', cls: '' },
+        { text: '', cls: '' },
+        { text: '  onConnection(ws: WS, req: Request) {', cls: 'syn-function' },
+        { text: '    const userId = req.headers["x-user-id"];', cls: '' },
+        { text: '    this.connections.set(userId, ws);', cls: '' },
+        { text: '    ws.on("close", () => {', cls: '' },
+        { text: '      this.connections.delete(userId);', cls: '' },
+        { text: '    });', cls: '' },
+        { text: '  }', cls: '' },
+        { text: '}', cls: '' },
+      ];
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-review" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '1000px', width: '90%' }}>
+            <h2 className="rev-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Review</h2>
+            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '24px' }}>forge-reviewer</p>
+
+            <div style={{ display: 'flex', gap: '24px' }}>
+              {/* Code panel */}
+              <div className="rev-code" style={{ flex: 1, position: 'relative' }}>
+                <div className="code-block" style={{ fontSize: '13px', position: 'relative', overflow: 'hidden' }}>
+                  <div style={{ color: '#D4A574', fontSize: '11px', marginBottom: '8px' }}>websocket-server.ts</div>
+                  {codeLines.map((line, i) => (
+                    <div key={i} style={{ fontFamily: 'JetBrains Mono', lineHeight: 1.6, color: '#FEF3C7', opacity: 0.4 }}>
+                      <span style={{ color: '#78350F', marginRight: '12px', fontSize: '11px' }}>{String(i + 1).padStart(2, ' ')}</span>
+                      {line.text || '\u00A0'}
+                    </div>
+                  ))}
+                  {/* Reading cursor */}
+                  <div className="rev-cursor" style={{
+                    position: 'absolute', left: 0, width: '100%', height: '22px',
+                    background: 'rgba(245, 158, 11, 0.08)', top: '0%',
+                  }} />
+                </div>
+              </div>
+
+              {/* Review panel */}
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* ISSUES */}
+                <div className="rev-issues">
+                  <div style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '24px', color: '#F97316', marginBottom: '16px' }}>ISSUES</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ background: '#1A1410', borderRadius: '8px', padding: '12px', borderLeft: '3px solid #F97316' }}>
+                      <span style={{ background: '#F97316', color: '#0D0907', fontFamily: 'JetBrains Mono', fontSize: '11px', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>HIGH</span>
+                      <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#FEF3C7', marginTop: '6px' }}>Missing rate limiting on connection handler</p>
+                    </div>
+                    <div style={{ background: '#1A1410', borderRadius: '8px', padding: '12px', borderLeft: '3px solid #3D2E1F' }}>
+                      <span style={{ background: '#2A2118', color: '#D4A574', fontFamily: 'JetBrains Mono', fontSize: '11px', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>LOW</span>
+                      <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#FEF3C7', marginTop: '6px' }}>No graceful shutdown logic</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Fix label */}
+                <div className="rev-fix-label" style={{
+                  fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#D4A574',
+                  textAlign: 'center', padding: '16px', opacity: 0,
+                }}>
+                  Fixing issues...
+                </div>
+
+                {/* PASS */}
+                <div className="rev-pass box-glow-gold" style={{
+                  background: '#1A1410', border: '1px solid #FBBF24', borderRadius: '12px',
+                  padding: '24px', textAlign: 'center', opacity: 0,
+                }}>
+                  <div style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '28px', color: '#FBBF24' }}>PASS</div>
+                  <p style={{ fontFamily: 'Inter', fontSize: '14px', color: '#D4A574', marginTop: '8px' }}>All acceptance criteria verified</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: CIRCUIT BREAKER ─────────────────────────────────────
+    function CircuitBreakerChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=250%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.cb-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+
+          // Test failures
+          [0, 1, 2].forEach(i => {
+            tl.from(`.cb-fail-${i}`, { opacity: 0, x: -20, duration: 0.08 }, 0.05 + i * 0.08);
+          });
+
+          // Circuit break flash
+          tl.from('.cb-break', { opacity: 0, scale: 1.2, duration: 0.05 }, 0.35);
+          tl.to('.cb-break', { x: ['-2px', '2px', '-2px', '0px'], duration: 0.05, ease: 'steps(4)' }, 0.35);
+
+          // Mode switch
+          tl.from('.cb-mode-debug', { opacity: 0, duration: 0.05 }, 0.42);
+
+          // Debug attempts
+          [0, 1, 2].forEach(i => {
+            tl.from(`.cb-debug-${i}`, { opacity: 0, x: -20, duration: 0.08 }, 0.48 + i * 0.08);
+          });
+
+          // Human intervention banner
+          tl.from('.cb-human', { opacity: 0, y: 20, duration: 0.12 }, 0.8);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      const Slot = ({ className, label, color }) => (
+        <div className={className} style={{
+          background: `${color}15`, border: `1px solid ${color}`, borderRadius: '8px',
+          padding: '10px 16px', fontFamily: 'JetBrains Mono', fontSize: '13px', color,
+          display: 'flex', alignItems: 'center', gap: '8px',
+        }}>
+          <svg width="14" height="14" viewBox="0 0 14 14">
+            <path d="M3 3L11 11M11 3L3 11" stroke={color} strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          {label}
+        </div>
+      );
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-circuit" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '600px', width: '90%' }}>
+            <h2 className="cb-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '32px' }}>Circuit Breakers</h2>
+
+            {/* Test failures */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+              <Slot className="cb-fail-0" label="FAIL #1 -- assertion error in ws.test.ts:24" color="#F97316" />
+              <Slot className="cb-fail-1" label="FAIL #2 -- timeout waiting for connection" color="#F97316" />
+              <Slot className="cb-fail-2" label="FAIL #3 -- port already in use" color="#F97316" />
+            </div>
+
+            {/* Circuit break */}
+            <div className="cb-break" style={{
+              textAlign: 'center', fontFamily: 'Inter', fontWeight: 800, fontSize: '20px',
+              color: '#F97316', padding: '12px', letterSpacing: '0.1em',
+            }}>
+              CIRCUIT BREAK
+            </div>
+
+            {/* Mode switch */}
+            <div className="cb-mode-debug" style={{
+              display: 'flex', justifyContent: 'center', gap: '12px', alignItems: 'center',
+              margin: '12px 0 16px', fontFamily: 'Inter', fontSize: '14px',
+            }}>
+              <span style={{ color: '#D4A574', textDecoration: 'line-through' }}>EXECUTE</span>
+              <svg width="20" height="12" viewBox="0 0 20 12"><path d="M2 6H18M14 2L18 6L14 10" stroke="#F97316" strokeWidth="2" fill="none" strokeLinecap="round" /></svg>
+              <span style={{ color: '#F97316', fontWeight: 700 }}>DEBUG</span>
+            </div>
+
+            {/* Debug attempts */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+              <Slot className="cb-debug-0" label="DEBUG #1 -- hypothesis: race condition" color="#F97316" />
+              <Slot className="cb-debug-1" label="DEBUG #2 -- hypothesis: missing cleanup" color="#F97316" />
+              <Slot className="cb-debug-2" label="DEBUG #3 -- hypothesis: config mismatch" color="#F97316" />
+            </div>
+
+            {/* Human intervention */}
+            <div className="cb-human box-glow-amber" style={{
+              background: '#1A1410', border: '2px solid #F59E0B', borderRadius: '12px',
+              padding: '20px', textAlign: 'center',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '8px' }}>
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <circle cx="10" cy="10" r="8" stroke="#F59E0B" strokeWidth="1.5" />
+                  <path d="M10 6V10M10 13V13.5" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+                <span style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '20px', color: '#FEF3C7' }}>
+                  HUMAN INTERVENTION REQUIRED
+                </span>
+              </div>
+              <p style={{ fontFamily: 'Inter', fontSize: '14px', color: '#D4A574' }}>
+                Forge pauses and waits for human guidance
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: CONTEXT RESET ───────────────────────────────────────
+    function ContextResetChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=200%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.ctx-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+
+          // Bar fills to 60%
+          tl.fromTo('.ctx-fill', { width: '0%' }, { width: '60%', duration: 0.35 }, 0.05);
+          tl.from('.ctx-threshold', { opacity: 0, duration: 0.05 }, 0.35);
+
+          // Warning pulse
+          tl.to('.ctx-fill', { boxShadow: '0 0 15px rgba(249, 115, 22, 0.6)', duration: 0.05 }, 0.4);
+
+          // Handoff doc
+          tl.from('.ctx-handoff', { opacity: 0, y: 20, duration: 0.1 }, 0.45);
+
+          // Screen dim (session reset)
+          tl.to('.ctx-content', { opacity: 0.1, duration: 0.05 }, 0.62);
+          tl.to('.ctx-content', { opacity: 1, duration: 0.05 }, 0.68);
+
+          // Resumed bar
+          tl.from('.ctx-resumed', { opacity: 0, duration: 0.1 }, 0.72);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-context" style={{ background: '#0D0907' }}>
+          <div className="ctx-content" style={{ maxWidth: '800px', width: '90%' }}>
+            <h2 className="ctx-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '32px' }}>Context Reset</h2>
+
+            {/* Context bar */}
+            <div style={{ position: 'relative', marginBottom: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'JetBrains Mono', fontSize: '11px', color: '#78350F', marginBottom: '6px' }}>
+                {['0%', '20%', '40%', '60%', '80%', '100%'].map(l => <span key={l}>{l}</span>)}
+              </div>
+              <div style={{ height: '24px', background: '#2A2118', borderRadius: '6px', overflow: 'hidden', position: 'relative' }}>
+                <div className="ctx-fill" style={{
+                  height: '100%', width: '0%',
+                  background: 'linear-gradient(90deg, #F59E0B, #F97316)',
+                  borderRadius: '6px',
+                  transition: 'box-shadow 0.3s',
+                }} />
+              </div>
+              {/* Threshold line */}
+              <div className="ctx-threshold" style={{
+                position: 'absolute', left: '60%', top: '20px', bottom: '-8px',
+                borderLeft: '2px dashed #F97316',
+              }}>
+                <span style={{ position: 'absolute', top: '-16px', left: '6px', fontFamily: 'JetBrains Mono', fontSize: '11px', color: '#F97316' }}>Threshold</span>
+              </div>
+            </div>
+
+            {/* Handoff doc */}
+            <div className="ctx-handoff code-block" style={{ marginBottom: '24px', fontSize: '13px' }}>
+              <div style={{ color: '#D4A574', fontSize: '11px', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Handoff Summary</div>
+              <div style={{ color: '#FEF3C7', lineHeight: 1.8 }}>
+                <div>Completed: Tasks 1-5 of 9</div>
+                <div>Current: Task 6 (WebSocket Server) -- 40% done</div>
+                <div>Blockers: None</div>
+                <div>Key Decisions: PKCE auth flow, Supabase realtime</div>
+              </div>
+            </div>
+
+            {/* Resumed state */}
+            <div className="ctx-resumed" style={{ textAlign: 'center' }}>
+              <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', marginBottom: '12px' }}>
+                {[1,2,3,4,5,6,7,8,9].map(i => (
+                  <div key={i} style={{
+                    width: '20px', height: '20px', borderRadius: '50%',
+                    background: i <= 5 ? '#D4A017' : 'transparent',
+                    border: i <= 5 ? 'none' : '1.5px solid #78350F',
+                  }} />
+                ))}
+              </div>
+              <p style={{ fontFamily: 'JetBrains Mono', fontSize: '13px', color: '#FBBF24' }}>
+                Resumed from handoff -- continuing Task 6
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: TOKEN BUDGET ────────────────────────────────────────
+    function TokenBudgetChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=200%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.tb-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+
+          // Budget bar depletes
+          tl.fromTo('.tb-fill', { height: '100%' }, { height: '15%', duration: 0.6 }, 0.05);
+          tl.fromTo('.tb-fill', { background: '#F59E0B' }, { background: '#F97316', duration: 0.6 }, 0.05);
+
+          // Task labels appear
+          tl.from('.tb-task-0', { opacity: 0, x: 20, duration: 0.08 }, 0.15);
+          tl.from('.tb-task-1', { opacity: 0, x: 20, duration: 0.08 }, 0.35);
+          tl.from('.tb-task-2', { opacity: 0, x: 20, duration: 0.08 }, 0.55);
+
+          // Mode downgrade
+          tl.from('.tb-downgrade', { opacity: 0, y: 10, duration: 0.1 }, 0.75);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-budget" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '700px', width: '90%' }}>
+            <h2 className="tb-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '32px' }}>Token Budget</h2>
+
+            <div style={{ display: 'flex', gap: '32px' }}>
+              {/* Budget bar */}
+              <div style={{ width: '40px', position: 'relative' }}>
+                <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#D4A574', marginBottom: '8px', textAlign: 'center', whiteSpace: 'nowrap' }}>500K</div>
+                <div style={{ height: '300px', background: '#2A2118', borderRadius: '6px', overflow: 'hidden', position: 'relative' }}>
+                  <div className="tb-fill" style={{
+                    position: 'absolute', bottom: 0, width: '100%', height: '100%',
+                    background: '#F59E0B', borderRadius: '6px',
+                  }} />
+                  {/* Per-task cap line */}
+                  <div style={{
+                    position: 'absolute', bottom: '20%', width: '100%', borderTop: '1px dashed #FEF3C7',
+                  }} />
+                </div>
+                <div style={{ fontFamily: 'JetBrains Mono', fontSize: '10px', color: '#78350F', marginTop: '4px', textAlign: 'center' }}>Per-task cap</div>
+              </div>
+
+              {/* Task consumption */}
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px', justifyContent: 'center' }}>
+                <div className="tb-task-0" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#FEF3C7', padding: '8px 12px', background: '#1A1410', borderRadius: '8px' }}>
+                  <span>Database Schema</span>
+                  <span style={{ color: '#D4A574', fontFamily: 'JetBrains Mono', fontSize: '13px' }}>15,000 tokens</span>
+                </div>
+                <div className="tb-task-1" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#FEF3C7', padding: '8px 12px', background: '#1A1410', borderRadius: '8px' }}>
+                  <span>Auth Module</span>
+                  <span style={{ color: '#D4A574', fontFamily: 'JetBrains Mono', fontSize: '13px' }}>45,000 tokens</span>
+                </div>
+                <div className="tb-task-2" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#FEF3C7', padding: '8px 12px', background: '#1A1410', borderRadius: '8px' }}>
+                  <span>WebSocket Server</span>
+                  <span style={{ color: '#F97316', fontFamily: 'JetBrains Mono', fontSize: '13px' }}>80,000 tokens (thorough)</span>
+                </div>
+
+                {/* Mode downgrade */}
+                <div className="tb-downgrade" style={{
+                  background: '#1A1410', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
+                  padding: '12px 16px', marginTop: '8px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                    <span style={{ background: '#F59E0B', color: '#0D0907', fontFamily: 'JetBrains Mono', fontSize: '11px', padding: '2px 6px', borderRadius: '4px', textDecoration: 'line-through' }}>thorough</span>
+                    <svg width="16" height="10" viewBox="0 0 16 10"><path d="M2 5H14M10 1L14 5L10 9" stroke="#D4A574" strokeWidth="1.5" fill="none" strokeLinecap="round" /></svg>
+                    <span style={{ background: '#D4A574', color: '#0D0907', fontFamily: 'JetBrains Mono', fontSize: '11px', padding: '2px 6px', borderRadius: '4px' }}>quick</span>
+                  </div>
+                  <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#D4A574' }}>Budget low -- switching to quick mode</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: PHASE VERIFICATION ──────────────────────────────────
+    function VerificationChapter() {
+      const containerRef = useRef(null);
+
+      const levels = [
+        { title: 'Existence', desc: 'Do the files exist?', checks: ['src/websocket-server.ts EXISTS', 'src/auth/jwt.ts EXISTS', 'tests/ws.test.ts EXISTS'] },
+        { title: 'Substantive', desc: 'Is there real code, not stubs?', checks: ['websocket-server.ts: 247 lines', 'jwt.ts: 89 lines, 4 exported functions'] },
+        { title: 'Wired', desc: 'Are modules connected?', checks: ['server.ts imports websocket-server', 'app.ts registers auth middleware'] },
+        { title: 'Runtime', desc: 'Does it actually run?', checks: ['npm start exits with code 0', 'Health check /api/health returns 200'] },
+      ];
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=300%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.vf-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+
+          levels.forEach((_, i) => {
+            const t = 0.05 + i * 0.2;
+            tl.from(`.vf-level-${i}`, { opacity: 0, y: 30, duration: 0.12 }, t);
+            tl.fromTo(`.vf-progress`, { width: `${i * 25}%` }, { width: `${(i + 1) * 25}%`, duration: 0.05 }, t + 0.12);
+          });
+
+          // PHASE VERIFIED stamp
+          tl.from('.vf-stamp', { opacity: 0, scale: 1.2, duration: 0.1 }, 0.85);
+          tl.to('.vf-stamp', { scale: 1, duration: 0.05, ease: 'back.out(2)' }, 0.9);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-verification" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '700px', width: '90%' }}>
+            <h2 className="vf-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Phase Verification</h2>
+            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '16px' }}>forge-verifier</p>
+
+            {/* Progress bar */}
+            <div style={{ height: '4px', background: '#2A2118', borderRadius: '2px', marginBottom: '24px', overflow: 'hidden' }}>
+              <div className="vf-progress" style={{ height: '100%', width: '0%', background: '#F59E0B', borderRadius: '2px' }} />
+            </div>
+
+            {/* Level cards */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
+              {levels.map((level, i) => (
+                <div key={i} className={`vf-level-${i}`} style={{
+                  background: '#1A1410', borderRadius: '10px', padding: '16px',
+                  border: '1px solid #3D2E1F',
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#FEF3C7' }}>{level.title}</span>
+                    <span style={{ fontFamily: 'Inter', fontSize: '13px', color: '#D4A574' }}>{level.desc}</span>
+                  </div>
+                  {level.checks.map((check, ci) => (
+                    <div key={ci} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FEF3C7', padding: '3px 0' }}>
+                      <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7L5.5 9.5L11 4" stroke="#FBBF24" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      {check}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            {/* PHASE VERIFIED stamp */}
+            <div className="vf-stamp box-glow-gold" style={{
+              textAlign: 'center', background: '#1A1410', border: '2px solid #FBBF24',
+              borderRadius: '12px', padding: '16px',
+            }}>
+              <span style={{ fontFamily: 'Inter', fontWeight: 800, fontSize: '24px', color: '#FBBF24' }}>PHASE VERIFIED</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: BACKPROPAGATION ─────────────────────────────────────
+    function BackpropChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=250%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.bp-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+          tl.from('.bp-bug', { opacity: 0, x: -20, duration: 0.1 }, 0.05);
+
+          // Trace-back chain
+          tl.from('.bp-trace-0', { opacity: 0, duration: 0.08 }, 0.2);
+          tl.from('.bp-trace-arrow-0', { scaleX: 0, transformOrigin: 'left center', duration: 0.06 }, 0.28);
+          tl.from('.bp-trace-1', { opacity: 0, duration: 0.08 }, 0.34);
+          tl.from('.bp-trace-arrow-1', { scaleX: 0, transformOrigin: 'left center', duration: 0.06 }, 0.42);
+          tl.from('.bp-trace-2', { opacity: 0, duration: 0.08 }, 0.48);
+
+          // Spec gap + update
+          tl.from('.bp-gap', { opacity: 0, y: 10, duration: 0.1 }, 0.55);
+          tl.from('.bp-update', { opacity: 0, duration: 0.08 }, 0.65);
+
+          // Regression test
+          tl.from('.bp-regtest', { opacity: 0, y: 20, duration: 0.1 }, 0.8);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-backprop" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '800px', width: '90%' }}>
+            <h2 className="bp-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '24px' }}>Backpropagation</h2>
+
+            {/* Bug card */}
+            <div className="bp-bug" style={{
+              background: '#1A1410', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
+              padding: '14px 16px', marginBottom: '24px',
+            }}>
+              <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#F97316', marginBottom: '4px' }}>Bug Detected</div>
+              <div style={{ fontFamily: 'JetBrains Mono', fontSize: '13px', color: '#FEF3C7' }}>
+                TypeError: Cannot read property 'userId' of undefined
+                <br /><span style={{ color: '#D4A574' }}>in presence-engine.ts:42</span>
+              </div>
+            </div>
+
+            {/* Trace-back chain */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' }}>
+              <div className="bp-trace-0" style={{ background: '#2A2118', borderRadius: '8px', padding: '8px 14px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FEF3C7' }}>presence-engine.ts</div>
+              <div className="bp-trace-arrow-0" style={{ width: '24px', height: '2px', background: '#F59E0B' }} />
+              <div className="bp-trace-1" style={{ background: '#2A2118', borderRadius: '8px', padding: '8px 14px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FEF3C7' }}>auth module</div>
+              <div className="bp-trace-arrow-1" style={{ width: '24px', height: '2px', background: '#F59E0B' }} />
+              <div className="bp-trace-2 box-glow-amber" style={{ background: '#92400E', borderRadius: '8px', padding: '8px 14px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FBBF24', border: '1px solid #F59E0B' }}>Spec R004</div>
+            </div>
+
+            {/* Spec gap */}
+            <div className="bp-gap" style={{
+              background: '#1A1410', borderRadius: '8px', padding: '14px', border: '1px solid #3D2E1F', marginBottom: '12px',
+            }}>
+              <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '14px', color: '#F97316', marginBottom: '6px' }}>Spec Gap Identified</div>
+              <p style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#D4A574' }}>
+                No requirement for unauthenticated user handling in presence
+              </p>
+            </div>
+
+            {/* Spec update */}
+            <div className="bp-update code-block" style={{ marginBottom: '16px' }}>
+              <div style={{ color: '#D4A574', fontSize: '11px', marginBottom: '6px' }}>spec-chat.md (updated)</div>
+              <div style={{ fontFamily: 'JetBrains Mono', fontSize: '13px', color: '#FBBF24' }}>
+                + R004-A: Presence engine MUST validate user session before tracking
+              </div>
+            </div>
+
+            {/* Regression test */}
+            <div className="bp-regtest" style={{ background: '#1A1410', borderRadius: '10px', padding: '14px', border: '1px solid #3D2E1F' }}>
+              <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '14px', color: '#FBBF24', marginBottom: '8px' }}>Regression Test Generated</div>
+              <div className="code-block" style={{ fontSize: '12px', marginBottom: '8px' }}>
+                <code style={{ color: '#FEF3C7' }}>{`test('presence rejects\n  unauthenticated users', () => {\n  expect(() => track(null))\n    .toThrow('Unauthorized');\n});`}</code>
+              </div>
+              <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FBBF24' }}>PASS -- Added to suite</div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: MULTI-REPO ──────────────────────────────────────────
+    function MultiRepoChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              pin: true,
+              start: 'top top',
+              end: '+=250%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.mr-title', { opacity: 0, y: 20, duration: 0.08 }, 0);
+          tl.from('.mr-arrow', { opacity: 0, scaleX: 0, transformOrigin: 'left center', duration: 0.1 }, 0.05);
+          tl.from('.mr-api', { opacity: 0, x: -30, duration: 0.12 }, 0.1);
+
+          // API endpoints
+          [0, 1, 2].forEach(i => {
+            tl.from(`.mr-endpoint-${i}`, { opacity: 0, x: -10, duration: 0.06 }, 0.2 + i * 0.06);
+          });
+
+          tl.from('.mr-web', { opacity: 0, x: 30, duration: 0.12 }, 0.42);
+          tl.from('.mr-frontend-code', { opacity: 0, duration: 0.1 }, 0.5);
+
+          // Commit timeline
+          [0, 1, 2, 3].forEach(i => {
+            tl.from(`.mr-commit-${i}`, { opacity: 0, scale: 0, duration: 0.06 }, 0.65 + i * 0.06);
+          });
+
+          tl.from('.mr-rules', { opacity: 0, y: 10, duration: 0.08 }, 0.9);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-multirepo" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '900px', width: '90%' }}>
+            <h2 className="mr-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '8px' }}>Multi-Repo</h2>
+
+            {/* API-first arrow */}
+            <div className="mr-arrow" style={{
+              display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px',
+              fontFamily: 'Inter', fontSize: '13px', color: '#D4A574',
+            }}>
+              <span style={{ color: '#F97316' }}>chat-api</span>
+              <svg width="60" height="12" viewBox="0 0 60 12"><path d="M2 6H58M52 2L58 6L52 10" stroke="#78350F" strokeWidth="1.5" fill="none" strokeLinecap="round" /></svg>
+              <span style={{ color: '#FBBF24' }}>chat-web</span>
+              <span style={{ marginLeft: '8px', fontFamily: 'JetBrains Mono', fontSize: '11px' }}>API contract defined first</span>
+            </div>
+
+            <div style={{ display: 'flex', gap: '20px', marginBottom: '24px' }}>
+              {/* API panel */}
+              <div className="mr-api" style={{ flex: 1, background: '#1A1410', borderRadius: '10px', borderTop: '3px solid #F97316', padding: '16px' }}>
+                <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#F97316', marginBottom: '12px' }}>chat-api</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {['POST /api/messages', 'GET /api/messages/:channelId', 'WS /api/realtime'].map((ep, i) => (
+                    <div key={i} className={`mr-endpoint-${i}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FEF3C7' }}>
+                      <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6L4.5 8.5L10 3" stroke="#FBBF24" strokeWidth="1.5" fill="none" strokeLinecap="round" /></svg>
+                      {ep}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Web panel */}
+              <div className="mr-web" style={{ flex: 1, background: '#1A1410', borderRadius: '10px', borderTop: '3px solid #FBBF24', padding: '16px' }}>
+                <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#FBBF24', marginBottom: '12px' }}>chat-web</div>
+                <div className="mr-frontend-code code-block" style={{ fontSize: '12px' }}>
+                  <code style={{ color: '#FEF3C7' }}>
+                    {`const { data } = useMessages(\n  channelId\n);\nconst ws = useRealtime(\n  '/api/realtime'\n);`}
+                  </code>
+                </div>
+              </div>
+            </div>
+
+            {/* Commit timeline */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', overflowX: 'auto' }}>
+              {[
+                { label: 'feat(api): add message endpoints', color: '#F97316' },
+                { label: 'feat(api): add WebSocket realtime', color: '#F97316' },
+                { label: 'feat(web): integrate message API', color: '#FBBF24' },
+                { label: 'feat(web): add realtime updates', color: '#FBBF24' },
+              ].map((commit, i) => (
+                <div key={i} className={`mr-commit-${i}`} style={{ display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
+                  <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: commit.color, flexShrink: 0 }} />
+                  <span style={{ fontFamily: 'JetBrains Mono', fontSize: '10px', color: '#D4A574' }}>{commit.label}</span>
+                  {i < 3 && <div style={{ width: '20px', height: '1px', background: '#78350F' }} />}
+                </div>
+              ))}
+            </div>
+
+            {/* Cross-repo rules */}
+            <div className="mr-rules code-block" style={{ fontSize: '12px', display: 'inline-block' }}>
+              <span style={{ color: '#D4A574' }}>Cross-Repo Rules:</span>{' '}
+              <span style={{ color: '#FEF3C7' }}>commit_in_source: true, api_first: true, shared_specs: true</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CHAPTER: COMPLETION ──────────────────────────────────────────
+    function CompletionChapter() {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        const ctx = gsap.context(() => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: 'top 80%',
+              end: 'top 20%',
+              scrub: 1,
+            },
+          });
+
+          tl.from('.cmp-title', { opacity: 0, y: 20, duration: 0.15 }, 0);
+
+          // DAG nodes light up
+          [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(i => {
+            tl.to(`.cmp-node-${i}`, { fill: '#D4A017', duration: 0.08 }, 0.15 + i * 0.04);
+          });
+
+          // Stats
+          tl.from('.cmp-stats', { opacity: 0, y: 20, duration: 0.15 }, 0.6);
+
+          // Tagline
+          tl.from('.cmp-tagline', { opacity: 0, duration: 0.3 }, 0.8);
+        }, containerRef);
+
+        return () => ctx.revert();
+      }, []);
+
+      const tasks = ['Database Schema', 'Auth Module', 'Project Scaffold', 'WebSocket Server', 'Message Service', 'Presence Engine', 'Chat UI', 'E2E Tests', 'Deploy'];
+
+      return (
+        <div ref={containerRef} className="chapter" id="chapter-complete" style={{ background: '#0D0907' }}>
+          <div style={{ maxWidth: '800px', width: '90%', textAlign: 'center' }}>
+            <h2 className="cmp-title" style={{ fontFamily: 'Inter', fontWeight: 800, fontSize: '72px', color: '#FBBF24', marginBottom: '32px' }}>Complete</h2>
+
+            {/* DAG nodes in grid */}
+            <svg viewBox="0 0 500 200" style={{ maxWidth: '600px', width: '100%', marginBottom: '32px' }}>
+              {tasks.map((task, i) => {
+                const col = i % 3;
+                const row = Math.floor(i / 3);
+                const x = 60 + col * 170;
+                const y = 20 + row * 60;
+                return (
+                  <g key={i}>
+                    <rect className={`cmp-node-${i}`} x={x} y={y} width="140" height="36" rx="8" fill="#92400E" />
+                    <text x={x + 70} y={y + 22} textAnchor="middle" fill="#FEF3C7" fontFamily="Inter" fontSize="10" fontWeight="500">{task}</text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            {/* Summary stats */}
+            <div className="cmp-stats" style={{
+              display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px',
+              maxWidth: '600px', margin: '0 auto 40px',
+            }}>
+              {[
+                { label: 'Tasks Completed', value: '9/9', color: '#FBBF24' },
+                { label: 'Tests Passing', value: '47/47', color: '#FBBF24' },
+                { label: 'Review Verdict', value: 'PASS', color: '#FBBF24' },
+                { label: 'Token Usage', value: '312K / 500K', color: '#F59E0B' },
+                { label: 'Context Resets', value: '1', color: '#D4A574' },
+                { label: 'Circuit Breakers', value: '0', color: '#D4A574' },
+              ].map((stat, i) => (
+                <div key={i} style={{ background: '#1A1410', borderRadius: '8px', padding: '12px', textAlign: 'center' }}>
+                  <div style={{ fontFamily: 'JetBrains Mono', fontSize: '18px', fontWeight: 700, color: stat.color }}>{stat.value}</div>
+                  <div style={{ fontFamily: 'Inter', fontSize: '11px', color: '#D4A574', marginTop: '4px' }}>{stat.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Final tagline */}
+            <p className="cmp-tagline" style={{
+              fontFamily: 'Inter', fontWeight: 600, fontSize: '24px', color: '#FEF3C7',
+            }}>
+              From spec to shipped. Autonomously.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── SMALL SCREEN WARNING ─────────────────────────────────────────
+    function SmallScreenWarning() {
+      const [dismissed, setDismissed] = useState(false);
+      const [show, setShow] = useState(false);
+
+      useEffect(() => {
+        setShow(window.innerWidth < 1280);
+        const onResize = () => setShow(window.innerWidth < 1280);
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+      }, []);
+
+      if (dismissed || !show) return null;
+
+      return (
+        <div style={{
+          position: 'fixed', bottom: '20px', left: '50%', transform: 'translateX(-50%)',
+          background: '#1A1410', border: '1px solid #78350F', borderRadius: '8px',
+          padding: '10px 16px', zIndex: 10000,
+          display: 'flex', alignItems: 'center', gap: '12px',
+          fontFamily: 'Inter', fontSize: '14px', color: '#D4A574',
+        }}>
+          Best viewed on screens 1280px or wider
+          <button onClick={() => setDismissed(true)} style={{
+            background: 'none', border: 'none', color: '#D4A574', cursor: 'pointer', fontSize: '16px',
+          }}>x</button>
+        </div>
+      );
+    }
+
+    // ─── APP ──────────────────────────────────────────────────────────
+    function App() {
+      return (
+        <React.Fragment>
+          <NavigationOverlay />
+          <SmallScreenWarning />
+          <HeroChapter />
+          <BrainstormChapter />
+          <ComplexityChapter />
+          <CapabilityChapter />
+          <PlanningChapter />
+          <LoopChapter />
+          <ExecutionChapter />
+          <ResearchChapter />
+          <StopHookChapter />
+          <ReviewChapter />
+          <CircuitBreakerChapter />
+          <ContextResetChapter />
+          <TokenBudgetChapter />
+          <VerificationChapter />
+          <BackpropChapter />
+          <MultiRepoChapter />
+          <CompletionChapter />
+        </React.Fragment>
+      );
+    }
+
+    // ─── MOUNT ────────────────────────────────────────────────────────
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
