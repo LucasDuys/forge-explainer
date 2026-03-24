@@ -199,16 +199,18 @@ function ComplexityChapter() {
     <div ref={ref} className="chapter">
       <div style={{ maxWidth:700, width:'90%', textAlign:'center' }}>
         <div className="s-item"><Title sub="forge-complexity">Complexity Detection</Title></div>
-        <svg className="s-item" viewBox="0 0 300 180" style={{ maxWidth:360, width:'100%', margin:'0 auto 24px' }}>
-          <path d="M 40 150 A 110 110 0 0 1 120 42" stroke="#D4A574" strokeWidth="18" fill="none" strokeLinecap="round"/>
-          <path d="M 125 40 A 110 110 0 0 1 175 40" stroke="#B8864A" strokeWidth="18" fill="none" strokeLinecap="round"/>
-          <path d="M 180 42 A 110 110 0 0 1 260 150" stroke="#F59E0B" strokeWidth="18" fill="none" strokeLinecap="round"/>
-          <text x="55" y="170" fill="#D4A574" fontFamily="Inter" fontSize="11" fontWeight="600">quick</text>
-          <text x="130" y="25" fill="#B8864A" fontFamily="Inter" fontSize="11" fontWeight="600">standard</text>
-          <text x="220" y="170" fill="#F59E0B" fontFamily="Inter" fontSize="11" fontWeight="600">thorough</text>
-          <line x1="150" y1="150" x2="230" y2="80" stroke="#3D2E1F" strokeWidth="3" strokeLinecap="round"/>
-          <circle cx="150" cy="150" r="5" fill="#3D2E1F"/>
-        </svg>
+        <div className="s-item" style={{ display:'flex', justifyContent:'center', marginBottom:24 }}>
+          <svg viewBox="0 0 300 180" style={{ maxWidth:340, width:'100%' }}>
+            <path d="M 40 150 A 110 110 0 0 1 120 42" stroke="#D4A574" strokeWidth="18" fill="none" strokeLinecap="round"/>
+            <path d="M 125 40 A 110 110 0 0 1 175 40" stroke="#B8864A" strokeWidth="18" fill="none" strokeLinecap="round"/>
+            <path d="M 180 42 A 110 110 0 0 1 260 150" stroke="#F59E0B" strokeWidth="18" fill="none" strokeLinecap="round"/>
+            <text x="55" y="170" fill="#D4A574" fontFamily="Inter" fontSize="11" fontWeight="600">quick</text>
+            <text x="127" y="25" fill="#B8864A" fontFamily="Inter" fontSize="11" fontWeight="600" textAnchor="middle">standard</text>
+            <text x="240" y="170" fill="#F59E0B" fontFamily="Inter" fontSize="11" fontWeight="600">thorough</text>
+            <line x1="150" y1="150" x2="230" y2="80" stroke="#3D2E1F" strokeWidth="3" strokeLinecap="round"/>
+            <circle cx="150" cy="150" r="5" fill="#3D2E1F"/>
+          </svg>
+        </div>
         <div style={{ textAlign:'left', maxWidth:460, margin:'0 auto' }}>
           {factors.map((f,i) => (
             <div key={i} className="s-item" style={{ display:'flex', alignItems:'center', gap:8, fontSize:14, padding:'6px 0' }}>
@@ -233,26 +235,25 @@ function CapabilityChapter() {
     cli: [{n:'gh',r:1},{n:'vercel',r:0},{n:'docker',r:0},{n:'ffmpeg',r:0},{n:'stripe',r:0}],
     skills: [{n:'webapp-testing',r:1},{n:'playwright',r:1},{n:'frontend-design',r:0}],
   };
-  const Section = ({title, items, color}) => (
-    <div style={{ flex:1 }}>
-      <div style={{ fontFamily:'Inter', fontWeight:600, fontSize:13, color, marginBottom:10, textTransform:'uppercase', letterSpacing:'0.06em' }}>{title}</div>
-      <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-        {items.map((it,i) => (
-          <div key={i} className="s-item" style={{ background: it.r ? `${color}18` : '#EDE0D0', border: `1px solid ${it.r ? color : '#D4A574'}`, borderRadius:6, padding:'6px 12px', fontFamily:'JetBrains Mono', fontSize:12, color: it.r ? color : '#B8864A', opacity: it.r ? 1 : 0.5 }}>
-            {it.n}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
   return (
     <div ref={ref} className="chapter">
-      <div style={{ maxWidth:800, width:'90%' }}>
+      <div style={{ maxWidth:700, width:'90%' }}>
         <div className="s-item"><Title>Capability Discovery</Title></div>
-        <div style={{ display:'flex', gap:24 }}>
-          <Section title="MCP Servers" items={caps.mcp} color="#F97316"/>
-          <Section title="CLI Tools" items={caps.cli} color="#F59E0B"/>
-          <Section title="Skills" items={caps.skills} color="#92400E"/>
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:20 }}>
+          {[
+            { title:'MCP Servers', items:caps.mcp, color:'#F97316' },
+            { title:'CLI Tools', items:caps.cli, color:'#F59E0B' },
+            { title:'Skills', items:caps.skills, color:'#92400E' },
+          ].map((sec, si) => (
+            <div key={si}>
+              <div className="s-item" style={{ fontFamily:'Inter', fontWeight:600, fontSize:12, color:sec.color, marginBottom:8, textTransform:'uppercase', letterSpacing:'0.06em' }}>{sec.title}</div>
+              {sec.items.map((it,i) => (
+                <div key={i} className="s-item" style={{ background: it.r ? '#F5E6D0' : '#EDE0D0', border:`1px solid ${it.r ? sec.color : '#D4A574'}`, borderRadius:6, padding:'6px 12px', fontFamily:'JetBrains Mono', fontSize:12, color: it.r ? sec.color : '#B8864A', opacity: it.r ? 1 : 0.5, marginBottom:6 }}>
+                  {it.n}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -272,14 +273,13 @@ function PlanningChapter() {
       <div style={{ maxWidth:800, width:'90%' }}>
         <div className="s-item"><Title sub="forge-planner">Planning</Title></div>
         {tiers.map((tier,ti) => (
-          <div key={ti} style={{ marginBottom:20 }}>
-            <div className="s-item" style={{ fontFamily:'Inter', fontWeight:600, fontSize:13, color:tier.color, marginBottom:8, textTransform:'uppercase', letterSpacing:'0.06em' }}>Tier {ti+1}: {tier.label}</div>
+          <div key={ti} className="s-item" style={{ marginBottom:16 }}>
+            <div style={{ fontFamily:'Inter', fontWeight:600, fontSize:12, color:tier.color, marginBottom:8, textTransform:'uppercase', letterSpacing:'0.06em' }}>Tier {ti+1}: {tier.label}</div>
             <div style={{ display:'flex', gap:10 }}>
               {tier.tasks.map((t,ni) => (
-                <div key={ni} className="s-item" style={{ flex:1, background:'#F5E6D0', border:'1px solid #D4A574', borderRadius:8, padding:'12px 16px', textAlign:'center', fontSize:13, fontWeight:500 }}>{t}</div>
+                <div key={ni} style={{ flex:1, background:'#F5E6D0', border:'1px solid #D4A574', borderRadius:8, padding:'12px 16px', textAlign:'center', fontSize:13, fontWeight:500 }}>{t}</div>
               ))}
             </div>
-            {ti < 2 && <div className="s-item" style={{ textAlign:'center', color:'#D4A574', fontSize:18, margin:'8px 0' }}>|</div>}
           </div>
         ))}
         <p className="s-item" style={{ fontSize:14, color:'#92400E', marginTop:8 }}>9 tasks across 3 tiers with dependency ordering</p>
@@ -365,7 +365,7 @@ function ResearchChapter() {
         <div style={{ display:'flex', gap:28 }}>
           <div style={{ flex:1, display:'flex', flexDirection:'column', gap:8 }}>
             {tiers.map((t,i) => (
-              <div key={i} className="s-item" style={{ background:'#F5E6D0', border:`1px solid ${t.color}40`, borderRadius:8, padding:'10px 14px', opacity: i > 0 ? 0.4 : 1 }}>
+              <div key={i} className="s-item" style={{ background:'#F5E6D0', border:'1px solid #D4A574', borderRadius:8, padding:'10px 14px', opacity: i > 0 ? 0.4 : 1 }}>
                 <div style={{ fontFamily:'Inter', fontWeight:600, fontSize:13, color:t.color }}>{t.label}</div>
                 <div style={{ fontFamily:'JetBrains Mono', fontSize:11, color:'#92400E', marginTop:2 }}>{t.detail}</div>
                 {t.found && <div style={{ fontFamily:'JetBrains Mono', fontSize:11, color:'#F59E0B', marginTop:4 }}>Found: {t.found}</div>}
@@ -415,7 +415,7 @@ function StopHookChapter() {
         <div className="s-item"><Title>Stop Hook State Machine</Title></div>
         <div style={{ display:'flex', flexWrap:'wrap', gap:10, marginBottom:20 }}>
           {states.map((s,i) => (
-            <div key={i} className="s-item" style={{ background:`${s.color}20`, border:`1px solid ${s.color}`, borderRadius:8, padding:'8px 16px', fontFamily:'JetBrains Mono', fontSize:12, color:s.color, fontWeight:600 }}>{s.label}</div>
+            <div key={i} className="s-item" style={{ background:'#F5E6D0', border:`1px solid ${s.color}`, borderRadius:8, padding:'8px 16px', fontFamily:'JetBrains Mono', fontSize:12, color:s.color, fontWeight:600 }}>{s.label}</div>
           ))}
         </div>
         <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
@@ -472,7 +472,7 @@ function CircuitBreakerChapter() {
   const ref = useRef(null);
   useStagger(ref, '.s-item', { stagger: 0.06 });
   const Slot = ({label, color}) => (
-    <div className="s-item" style={{ background:`${color}10`, border:`1px solid ${color}`, borderRadius:8, padding:'8px 14px', fontFamily:'JetBrains Mono', fontSize:12, color, display:'flex', alignItems:'center', gap:8 }}>
+    <div className="s-item" style={{ background:'#F5E6D0', border:`1px solid ${color}`, borderRadius:8, padding:'8px 14px', fontFamily:'JetBrains Mono', fontSize:12, color, display:'flex', alignItems:'center', gap:8 }}>
       <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2L10 10M10 2L2 10" stroke={color} strokeWidth="2" strokeLinecap="round"/></svg>
       {label}
     </div>
