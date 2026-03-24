@@ -52,9 +52,10 @@
   <!-- Babel Standalone for JSX -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-  <!-- GSAP + ScrollTrigger -->
+  <!-- GSAP + ScrollTrigger + ScrollToPlugin -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollToPlugin.min.js"></script>
 
   <style>
     /* Base styles */
@@ -134,7 +135,7 @@
     const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
     // Register GSAP plugins
-    gsap.registerPlugin(ScrollTrigger);
+    gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 
     // ─── CONSTANTS ─────────────────────────────────────────────────────
     const CHAPTERS = [
@@ -212,8 +213,28 @@
 
       // Keyboard navigation: Space = auto-play, Arrow keys = chapter nav
       useEffect(() => {
+        const goToChapter = (index) => {
+          const sections = document.querySelectorAll('.chapter');
+          if (!sections[index]) return;
+          // Use GSAP scrollTo which handles pin-spacer offsets correctly
+          const trigger = ScrollTrigger.getAll().find(st => st.trigger === sections[index]);
+          if (trigger) {
+            gsap.to(window, { scrollTo: { y: trigger.start, autoKill: false }, duration: 0.6, ease: 'power2.inOut' });
+          } else {
+            // Fallback: calculate offset manually accounting for pin spacers
+            let y = 0;
+            for (let i = 0; i < index; i++) {
+              const el = sections[i];
+              const spacer = el.closest('.pin-spacer');
+              y += spacer ? spacer.offsetHeight : el.offsetHeight;
+            }
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          }
+        };
+
         const onKey = (e) => {
-          if (e.target !== document.body) return;
+          // Allow arrow keys from anywhere (not just body focus)
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
           if (e.code === 'Space') {
             e.preventDefault();
             setAutoPlay(prev => !prev);
@@ -221,16 +242,14 @@
             e.preventDefault();
             setActiveChapter(prev => {
               const next = Math.min(prev + 1, CHAPTERS.length - 1);
-              const sections = document.querySelectorAll('.chapter');
-              if (sections[next]) sections[next].scrollIntoView({ behavior: 'smooth' });
+              goToChapter(next);
               return next;
             });
           } else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') {
             e.preventDefault();
             setActiveChapter(prev => {
               const next = Math.max(prev - 1, 0);
-              const sections = document.querySelectorAll('.chapter');
-              if (sections[next]) sections[next].scrollIntoView({ behavior: 'smooth' });
+              goToChapter(next);
               return next;
             });
           }
@@ -241,8 +260,18 @@
 
       const scrollToChapter = useCallback((index) => {
         const sections = document.querySelectorAll('.chapter');
-        if (sections[index]) {
-          sections[index].scrollIntoView({ behavior: 'smooth' });
+        if (!sections[index]) return;
+        const trigger = ScrollTrigger.getAll().find(st => st.trigger === sections[index]);
+        if (trigger) {
+          gsap.to(window, { scrollTo: { y: trigger.start, autoKill: false }, duration: 0.6, ease: 'power2.inOut' });
+        } else {
+          let y = 0;
+          for (let i = 0; i < index; i++) {
+            const el = sections[i];
+            const spacer = el.closest('.pin-spacer');
+            y += spacer ? spacer.offsetHeight : el.offsetHeight;
+          }
+          window.scrollTo({ top: y, behavior: 'smooth' });
         }
       }, []);
 
@@ -347,9 +376,9 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=100%',
-              scrub: 0.5,
-              snap: { snapTo: 1, duration: { min: 0.3, max: 0.5 }, ease: 'power2.inOut' },
+              end: '+=50%',
+              scrub: 0.3,
+              
             },
           });
 
@@ -470,8 +499,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=300%',
-              scrub: 0.5,
+              end: '+=120%',
+              scrub: 0.3,
             },
           });
 
@@ -578,8 +607,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=200%',
-              scrub: 0.5,
+              end: '+=80%',
+              scrub: 0.3,
             },
           });
 
@@ -690,8 +719,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=200%',
-              scrub: 0.5,
+              end: '+=80%',
+              scrub: 0.3,
             },
           });
 
@@ -783,8 +812,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=250%',
-              scrub: 0.5,
+              end: '+=50%',
+              scrub: 0.3,
             },
           });
 
@@ -926,8 +955,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=250%',
-              scrub: 0.5,
+              end: '+=50%',
+              scrub: 0.3,
             },
           });
 
@@ -1001,8 +1030,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=300%',
-              scrub: 0.5,
+              end: '+=120%',
+              scrub: 0.3,
             },
           });
 
@@ -1109,8 +1138,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=200%',
-              scrub: 0.5,
+              end: '+=80%',
+              scrub: 0.3,
             },
           });
 
@@ -1219,8 +1248,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=300%',
-              scrub: 0.5,
+              end: '+=120%',
+              scrub: 0.3,
             },
           });
 
@@ -1310,8 +1339,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=300%',
-              scrub: 0.5,
+              end: '+=120%',
+              scrub: 0.3,
             },
           });
 
@@ -1431,8 +1460,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=250%',
-              scrub: 0.5,
+              end: '+=50%',
+              scrub: 0.3,
             },
           });
 
@@ -1546,8 +1575,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=200%',
-              scrub: 0.5,
+              end: '+=80%',
+              scrub: 0.3,
             },
           });
 
@@ -1643,8 +1672,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=200%',
-              scrub: 0.5,
+              end: '+=80%',
+              scrub: 0.3,
             },
           });
 
@@ -1740,8 +1769,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=300%',
-              scrub: 0.5,
+              end: '+=120%',
+              scrub: 0.3,
             },
           });
 
@@ -1816,8 +1845,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=250%',
-              scrub: 0.5,
+              end: '+=50%',
+              scrub: 0.3,
             },
           });
 
@@ -1910,8 +1939,8 @@
               trigger: containerRef.current,
               pin: true,
               start: 'top top',
-              end: '+=250%',
-              scrub: 0.5,
+              end: '+=50%',
+              scrub: 0.3,
             },
           });
 
@@ -2016,7 +2045,7 @@
               trigger: containerRef.current,
               start: 'top 80%',
               end: 'top 20%',
-              scrub: 0.5,
+              scrub: 0.3,
             },
           });
 
