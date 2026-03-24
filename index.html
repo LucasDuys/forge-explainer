@@ -55,65 +55,64 @@
   <!-- GSAP + ScrollTrigger -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/MotionPathPlugin.min.js"></script>
 
   <style>
     /* Base styles */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: auto; }
     body {
-      background-color: #0D0907;
-      color: #FEF3C7;
+      background-color: #FDF6EC;
+      color: #3D2E1F;
       font-family: 'Inter', system-ui, sans-serif;
       overflow-x: hidden;
     }
 
     /* Scrollbar styling (WebKit) */
     ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-track { background: #1A1410; }
-    ::-webkit-scrollbar-thumb { background: #78350F; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #92400E; }
+    ::-webkit-scrollbar-track { background: #F5E6D0; }
+    ::-webkit-scrollbar-thumb { background: #D4A574; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #B8864A; }
 
     /* Code block styling */
     .code-block {
       background: #1A1410;
-      border: 1px solid #78350F;
+      border: 1px solid #3D2E1F;
       border-radius: 8px;
       padding: 16px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 14px;
       line-height: 1.6;
       overflow-x: auto;
+      color: #FEF3C7;
     }
 
     /* Glow effects */
-    .glow-amber { filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.4)); }
-    .glow-gold { filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.4)); }
-    .glow-coral { filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.4)); }
+    .glow-amber { filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.35)); }
+    .glow-gold { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.35)); }
+    .glow-coral { filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.35)); }
 
-    .box-glow-amber { box-shadow: 0 0 20px rgba(245, 158, 11, 0.3); }
-    .box-glow-gold { box-shadow: 0 0 20px rgba(251, 191, 36, 0.3); }
-    .box-glow-coral { box-shadow: 0 0 20px rgba(249, 115, 22, 0.3); }
+    .box-glow-amber { box-shadow: 0 0 16px rgba(245, 158, 11, 0.2); }
+    .box-glow-gold { box-shadow: 0 0 16px rgba(251, 191, 36, 0.2); }
+    .box-glow-coral { box-shadow: 0 0 16px rgba(249, 115, 22, 0.2); }
 
-    /* Pulse animation for glowing elements */
-    @keyframes glowPulse {
-      0%, 100% { filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.3)); }
-      50% { filter: drop-shadow(0 0 20px rgba(245, 158, 11, 0.6)); }
-    }
-    .glow-pulse { animation: glowPulse 2s ease-in-out infinite; }
-
-    /* Chapter section base */
+    /* Chapter section base -- pinned sections need z-index and background */
     .chapter {
       width: 100vw;
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
       overflow: hidden;
+      background: #FDF6EC;
+      will-change: transform;
     }
 
-    /* Syntax highlight colors (warm only) */
+    /* Ensure pinned sections don't overlap visually */
+    .pin-spacer { z-index: 1 !important; }
+    .pin-spacer > .chapter { z-index: 2; }
+
+    /* Syntax highlight colors (warm only -- used inside dark code blocks) */
     .syn-keyword { color: #F59E0B; }
     .syn-string { color: #FBBF24; }
     .syn-comment { color: #D4A574; opacity: 0.6; }
@@ -135,7 +134,7 @@
     const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
     // Register GSAP plugins
-    gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
+    gsap.registerPlugin(ScrollTrigger);
 
     // ─── CONSTANTS ─────────────────────────────────────────────────────
     const CHAPTERS = [
@@ -211,12 +210,29 @@
         return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
       }, [autoPlay]);
 
-      // Spacebar toggle
+      // Keyboard navigation: Space = auto-play, Arrow keys = chapter nav
       useEffect(() => {
         const onKey = (e) => {
-          if (e.code === 'Space' && e.target === document.body) {
+          if (e.target !== document.body) return;
+          if (e.code === 'Space') {
             e.preventDefault();
             setAutoPlay(prev => !prev);
+          } else if (e.code === 'ArrowDown' || e.code === 'ArrowRight') {
+            e.preventDefault();
+            setActiveChapter(prev => {
+              const next = Math.min(prev + 1, CHAPTERS.length - 1);
+              const sections = document.querySelectorAll('.chapter');
+              if (sections[next]) sections[next].scrollIntoView({ behavior: 'smooth' });
+              return next;
+            });
+          } else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') {
+            e.preventDefault();
+            setActiveChapter(prev => {
+              const next = Math.max(prev - 1, 0);
+              const sections = document.querySelectorAll('.chapter');
+              if (sections[next]) sections[next].scrollIntoView({ behavior: 'smooth' });
+              return next;
+            });
           }
         };
         window.addEventListener('keydown', onKey);
@@ -233,7 +249,7 @@
       return (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: 9999, pointerEvents: 'none' }}>
           {/* Progress bar */}
-          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '3px', background: '#2A2118' }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '3px', background: '#E8D5BC' }}>
             <div style={{
               height: '100%',
               width: `${progress * 100}%`,
@@ -265,7 +281,7 @@
                     borderRadius: '50%',
                     border: 'none',
                     cursor: 'pointer',
-                    background: i === activeChapter ? '#F59E0B' : '#78350F',
+                    background: i === activeChapter ? '#F59E0B' : '#D4A574',
                     transition: 'background 0.3s, box-shadow 0.3s',
                     boxShadow: i === activeChapter ? '0 0 8px rgba(245, 158, 11, 0.5)' : 'none',
                   }}
@@ -276,7 +292,7 @@
             <span style={{
               fontFamily: 'Inter, sans-serif',
               fontSize: '12px',
-              color: '#D4A574',
+              color: '#8B6F47',
               marginTop: '8px',
               whiteSpace: 'nowrap',
             }}>
@@ -294,8 +310,8 @@
               width: '40px',
               height: '40px',
               borderRadius: '50%',
-              border: '1px solid #78350F',
-              background: '#1A1410',
+              border: '1px solid #D4A574',
+              background: '#FFFBEB',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -332,7 +348,7 @@
               pin: true,
               start: 'top top',
               end: '+=100%',
-              scrub: 1,
+              scrub: 0.5,
               snap: { snapTo: 1, duration: { min: 0.3, max: 0.5 }, ease: 'power2.inOut' },
             },
           });
@@ -346,7 +362,7 @@
           }, 0)
           // Glow pulse
           .to('.hero-title', {
-            textShadow: '0 0 20px rgba(245, 158, 11, 0.5), 0 0 40px rgba(245, 158, 11, 0.2)',
+            textShadow: '0 0 15px rgba(245, 158, 11, 0.3), 0 0 30px rgba(245, 158, 11, 0.15)',
             duration: 0.3,
           }, 0.4)
           // Tagline
@@ -374,7 +390,7 @@
       const letters = 'FORGE'.split('');
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-hero" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-hero" style={{ background: '#FDF6EC' }}>
           <div style={{ textAlign: 'center' }}>
             <div className="hero-title" style={{ display: 'flex', justifyContent: 'center', gap: '4px' }}>
               {letters.map((letter, i) => (
@@ -385,7 +401,7 @@
                     fontFamily: 'Inter, sans-serif',
                     fontWeight: 900,
                     fontSize: '96px',
-                    color: '#FEF3C7',
+                    color: '#3D2E1F',
                     display: 'inline-block',
                     letterSpacing: '-0.02em',
                   }}
@@ -398,7 +414,7 @@
               fontFamily: 'Inter, sans-serif',
               fontWeight: 500,
               fontSize: '24px',
-              color: '#D4A574',
+              color: '#8B6F47',
               marginTop: '16px',
             }}>
               Autonomous Coding System
@@ -407,7 +423,7 @@
               fontFamily: 'Inter, sans-serif',
               fontWeight: 400,
               fontSize: '20px',
-              color: '#D4A574',
+              color: '#8B6F47',
               opacity: 0.7,
               marginTop: '8px',
             }}>
@@ -415,7 +431,7 @@
             </p>
             <div className="hero-chevron" style={{ marginTop: '60px' }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ animation: 'bounce 2s ease-in-out infinite' }}>
-                <path d="M6 9L12 15L18 9" stroke="#D4A574" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M6 9L12 15L18 9" stroke="#92400E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               <style>{`
                 @keyframes bounce {
@@ -455,7 +471,7 @@
               pin: true,
               start: 'top top',
               end: '+=300%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -483,28 +499,28 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-brainstorm" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-brainstorm" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '1100px', width: '90%', display: 'flex', gap: '40px' }}>
             {/* Left: Chat */}
             <div style={{ flex: 1 }}>
               <h2 className="bs-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Brainstorm</h2>
-              <p className="bs-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '24px' }}>forge-speccer</p>
+              <p className="bs-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#8B6F47', marginBottom: '24px' }}>forge-speccer</p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {qaPairs.map((pair, i) => (
                   <React.Fragment key={i}>
                     <div className={`bs-q-${i}`} style={{
-                      background: '#1A1410',
+                      background: '#F5E6D0',
                       borderLeft: '3px solid #F59E0B',
                       borderRadius: '0 8px 8px 0',
                       padding: '12px 16px',
                       maxWidth: '85%',
                       fontFamily: 'Inter',
                       fontSize: '15px',
-                      color: '#FEF3C7',
+                      color: '#3D2E1F',
                     }}>{pair.q}</div>
                     <div className={`bs-a-${i}`} style={{
-                      background: '#2A2118',
+                      background: '#EDE0D0',
                       borderRight: '3px solid #FBBF24',
                       borderRadius: '8px 0 0 8px',
                       padding: '12px 16px',
@@ -522,7 +538,7 @@
             {/* Right: Spec output */}
             <div className="bs-spec-panel" style={{ flex: 1 }}>
               <div className="code-block" style={{ height: '100%', minHeight: '320px' }}>
-                <p style={{ color: '#D4A574', fontSize: '12px', fontFamily: 'JetBrains Mono', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Generated Spec</p>
+                <p style={{ color: '#92400E', fontSize: '12px', fontFamily: 'JetBrains Mono', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Generated Spec</p>
                 {specs.map((spec, i) => {
                   const [rNum, ...rest] = spec.split(': ');
                   return (
@@ -563,7 +579,7 @@
               pin: true,
               start: 'top top',
               end: '+=200%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -586,10 +602,10 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-complexity" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-complexity" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '800px', width: '90%', textAlign: 'center' }}>
             <h2 className="cx-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Complexity Detection</h2>
-            <p className="cx-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '40px' }}>forge-complexity</p>
+            <p className="cx-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#8B6F47', marginBottom: '40px' }}>forge-complexity</p>
 
             {/* SVG Gauge */}
             <svg viewBox="0 0 300 180" style={{ maxWidth: '400px', width: '100%', margin: '0 auto 32px' }}>
@@ -605,7 +621,7 @@
 
               {/* Needle */}
               <line className="cx-needle" x1="150" y1="150" x2="150" y2="50" stroke="#FEF3C7" strokeWidth="3" strokeLinecap="round" />
-              <circle cx="150" cy="150" r="6" fill="#FEF3C7" />
+              <circle cx="150" cy="150" r="6" fill="#3D2E1F" />
             </svg>
 
             {/* Factors */}
@@ -613,7 +629,7 @@
               {factors.map((factor, i) => (
                 <div key={i} className={`cx-factor-${i}`} style={{
                   display: 'flex', alignItems: 'center', gap: '10px',
-                  fontFamily: 'Inter', fontSize: '15px', color: '#FEF3C7',
+                  fontFamily: 'Inter', fontSize: '15px', color: '#3D2E1F',
                   padding: '8px 0',
                 }}>
                   <svg width="16" height="16" viewBox="0 0 16 16">
@@ -626,7 +642,7 @@
 
             {/* Verdict */}
             <div className="cx-verdict box-glow-amber" style={{
-              background: '#1A1410',
+              background: '#F5E6D0',
               border: '1px solid #F59E0B',
               borderRadius: '12px',
               padding: '16px 32px',
@@ -675,7 +691,7 @@
               pin: true,
               start: 'top top',
               end: '+=200%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -721,7 +737,7 @@
       };
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-capability" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-capability" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '900px', width: '90%', textAlign: 'center' }}>
             <h2 className="cap-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '24px' }}>Capability Discovery</h2>
 
@@ -729,7 +745,7 @@
               {/* Center hub */}
               <g className="cap-center">
                 <circle cx="250" cy="200" r="30" fill="#F59E0B" />
-                <text x="250" y="204" textAnchor="middle" fill="#0D0907" fontFamily="Inter" fontSize="12" fontWeight="700">Forge</text>
+                <text x="250" y="204" textAnchor="middle" fill="#1A1410" fontFamily="Inter" fontSize="12" fontWeight="700">Forge</text>
               </g>
 
               {/* Category labels */}
@@ -742,7 +758,7 @@
               {renderNodes(capabilities.skills, 'skill', 100, 170, 140, '#F59E0B')}
             </svg>
 
-            <p className="cap-count" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginTop: '16px' }}>
+            <p className="cap-count" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#8B6F47', marginTop: '16px' }}>
               Discovered: {allCaps.length}/{allCaps.length}
             </p>
           </div>
@@ -768,7 +784,7 @@
               pin: true,
               start: 'top top',
               end: '+=250%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -819,10 +835,10 @@
       });
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-planning" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-planning" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '900px', width: '90%', textAlign: 'center' }}>
             <h2 className="dag-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Planning</h2>
-            <p className="dag-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '32px' }}>forge-planner</p>
+            <p className="dag-subtitle" style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#8B6F47', marginBottom: '32px' }}>forge-planner</p>
 
             <svg viewBox="0 0 660 380" style={{ maxWidth: '800px', width: '100%' }}>
               <defs>
@@ -883,7 +899,7 @@
                         <rect x={pos.x} y={pos.y} width={nodeWidth} height={nodeHeight} rx="8"
                           fill="#92400E" />
                         <text x={pos.x + nodeWidth / 2} y={pos.y + nodeHeight / 2 + 4}
-                          textAnchor="middle" fill="#FEF3C7" fontFamily="Inter" fontSize="11" fontWeight="500">{task}</text>
+                          textAnchor="middle" fill="#3D2E1F" fontFamily="Inter" fontSize="11" fontWeight="500">{task}</text>
                       </g>
                     );
                   })}
@@ -891,7 +907,7 @@
               ))}
             </svg>
 
-            <p className="dag-summary" style={{ fontFamily: 'Inter', fontSize: '16px', color: '#D4A574', marginTop: '16px' }}>
+            <p className="dag-summary" style={{ fontFamily: 'Inter', fontSize: '16px', color: '#8B6F47', marginTop: '16px' }}>
               9 tasks across 3 tiers
             </p>
           </div>
@@ -911,7 +927,7 @@
               pin: true,
               start: 'top top',
               end: '+=250%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -926,7 +942,7 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-loop" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-loop" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '800px', width: '90%', textAlign: 'center' }}>
             <h2 className="loop-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '32px' }}>The Three-Layer Loop</h2>
 
@@ -962,7 +978,7 @@
             </svg>
 
             <div className="loop-legend" style={{
-              fontFamily: 'Inter', fontSize: '13px', color: '#D4A574',
+              fontFamily: 'Inter', fontSize: '13px', color: '#8B6F47',
               display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '16px',
             }}>
               <span><span style={{ color: '#F97316' }}>Outer</span>: per-phase</span>
@@ -986,7 +1002,7 @@
               pin: true,
               start: 'top top',
               end: '+=300%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1011,8 +1027,8 @@
 
       const Panel = ({ className, title, titleColor, code, result, resultColor }) => (
         <div className={className} style={{
-          background: '#1A1410',
-          border: '1px solid #3D2E1F',
+          background: '#F5E6D0',
+          border: '1px solid #D4A574',
           borderRadius: '12px',
           padding: '20px',
           flex: 1,
@@ -1024,7 +1040,7 @@
           </div>
           <div style={{
             fontFamily: 'JetBrains Mono', fontSize: '13px',
-            background: '#0D0907', borderRadius: '6px', padding: '8px 12px',
+            background: '#1A1410', borderRadius: '6px', padding: '8px 12px',
             color: resultColor,
           }}>
             {result}
@@ -1033,12 +1049,12 @@
       );
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-execution" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-execution" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '1100px', width: '90%' }}>
             <h2 className="exec-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Execution</h2>
-            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '8px' }}>forge-executor -- TDD Cycle</p>
+            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#8B6F47', marginBottom: '8px' }}>forge-executor -- TDD Cycle</p>
             <div className="exec-task-pill" style={{
-              display: 'inline-block', background: '#2A2118', borderRadius: '20px',
+              display: 'inline-block', background: '#EDE0D0', borderRadius: '20px',
               padding: '6px 16px', fontFamily: 'Inter', fontSize: '14px', color: '#FBBF24', marginBottom: '24px',
             }}>
               Task: WebSocket Server
@@ -1082,7 +1098,7 @@
       const tiers = [
         { label: 'Tier 1: Official Docs', detail: 'supabase.com/docs/auth', color: '#FBBF24' },
         { label: 'Tier 2: Context7 / MCP', detail: 'Framework documentation', color: '#F59E0B' },
-        { label: 'Tier 3: Semantic Scholar', detail: 'Academic literature', color: '#D4A574' },
+        { label: 'Tier 3: Semantic Scholar', detail: 'Academic literature', color: '#8B6F47' },
         { label: 'Tier 4: Web Search', detail: 'Fallback only', color: '#78350F' },
       ];
 
@@ -1094,7 +1110,7 @@
               pin: true,
               start: 'top top',
               end: '+=200%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1120,15 +1136,15 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-research" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-research" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '900px', width: '90%' }}>
             <h2 className="res-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Research</h2>
-            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '24px' }}>forge-researcher</p>
+            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#8B6F47', marginBottom: '24px' }}>forge-researcher</p>
 
             {/* Trigger event */}
             <div className="res-trigger" style={{
-              background: '#1A1410', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
-              padding: '12px 16px', marginBottom: '24px', fontFamily: 'Inter', fontSize: '14px', color: '#FEF3C7',
+              background: '#F5E6D0', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
+              padding: '12px 16px', marginBottom: '24px', fontFamily: 'Inter', fontSize: '14px', color: '#3D2E1F',
             }}>
               Task "JWT Auth Flow" requires implementation pattern research
             </div>
@@ -1139,11 +1155,11 @@
                 {tiers.map((tier, i) => (
                   <div key={i} className={`res-tier-${i}`} style={{ position: 'relative' }}>
                     <div style={{
-                      background: '#1A1410', border: `1px solid ${tier.color}33`,
+                      background: '#F5E6D0', border: `1px solid ${tier.color}33`,
                       borderRadius: '8px', padding: '12px 16px',
                     }}>
                       <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '14px', color: tier.color }}>{tier.label}</div>
-                      <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#D4A574', marginTop: '2px' }}>{tier.detail}</div>
+                      <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#8B6F47', marginTop: '2px' }}>{tier.detail}</div>
                     </div>
                     {i === 0 && (
                       <>
@@ -1166,7 +1182,7 @@
               {/* Right: Result */}
               <div className="res-result" style={{ flex: 1 }}>
                 <div className="code-block" style={{ height: '100%' }}>
-                  <p style={{ color: '#D4A574', fontSize: '12px', fontFamily: 'JetBrains Mono', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Research Result</p>
+                  <p style={{ color: '#8B6F47', fontSize: '12px', fontFamily: 'JetBrains Mono', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Research Result</p>
                   <div style={{ fontFamily: 'JetBrains Mono', fontSize: '13px', color: '#FEF3C7', lineHeight: 1.8 }}>
                     <div><span className="syn-keyword">Pattern:</span> PKCE flow with</div>
                     <div>  refresh token rotation</div>
@@ -1204,7 +1220,7 @@
               pin: true,
               start: 'top top',
               end: '+=300%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1243,7 +1259,7 @@
       ];
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-stophook" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-stophook" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '800px', width: '90%', textAlign: 'center' }}>
             <h2 className="sh-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '42px', color: '#F59E0B', marginBottom: '24px' }}>Stop Hook State Machine</h2>
 
@@ -1268,7 +1284,7 @@
               {states.map((s, i) => (
                 <g key={s.id} className={`sh-state-${i}`}>
                   <rect x={s.x - 65} y={s.y - 18} width="130" height="36" rx="8" fill={s.fill} />
-                  <text x={s.x} y={s.y + 4} textAnchor="middle" fill="#0D0907"
+                  <text x={s.x} y={s.y + 4} textAnchor="middle" fill="#1A1410"
                     fontFamily="JetBrains Mono" fontSize="11" fontWeight="500">{s.label}</text>
                 </g>
               ))}
@@ -1295,7 +1311,7 @@
               pin: true,
               start: 'top top',
               end: '+=300%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1340,16 +1356,16 @@
       ];
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-review" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-review" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '1000px', width: '90%' }}>
             <h2 className="rev-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Review</h2>
-            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '24px' }}>forge-reviewer</p>
+            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#8B6F47', marginBottom: '24px' }}>forge-reviewer</p>
 
             <div style={{ display: 'flex', gap: '24px' }}>
               {/* Code panel */}
               <div className="rev-code" style={{ flex: 1, position: 'relative' }}>
                 <div className="code-block" style={{ fontSize: '13px', position: 'relative', overflow: 'hidden' }}>
-                  <div style={{ color: '#D4A574', fontSize: '11px', marginBottom: '8px' }}>websocket-server.ts</div>
+                  <div style={{ color: '#8B6F47', fontSize: '11px', marginBottom: '8px' }}>websocket-server.ts</div>
                   {codeLines.map((line, i) => (
                     <div key={i} style={{ fontFamily: 'JetBrains Mono', lineHeight: 1.6, color: '#FEF3C7', opacity: 0.4 }}>
                       <span style={{ color: '#78350F', marginRight: '12px', fontSize: '11px' }}>{String(i + 1).padStart(2, ' ')}</span>
@@ -1370,20 +1386,20 @@
                 <div className="rev-issues">
                   <div style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '24px', color: '#F97316', marginBottom: '16px' }}>ISSUES</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={{ background: '#1A1410', borderRadius: '8px', padding: '12px', borderLeft: '3px solid #F97316' }}>
+                    <div style={{ background: '#F5E6D0', borderRadius: '8px', padding: '12px', borderLeft: '3px solid #F97316' }}>
                       <span style={{ background: '#F97316', color: '#0D0907', fontFamily: 'JetBrains Mono', fontSize: '11px', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>HIGH</span>
-                      <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#FEF3C7', marginTop: '6px' }}>Missing rate limiting on connection handler</p>
+                      <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#3D2E1F', marginTop: '6px' }}>Missing rate limiting on connection handler</p>
                     </div>
-                    <div style={{ background: '#1A1410', borderRadius: '8px', padding: '12px', borderLeft: '3px solid #3D2E1F' }}>
-                      <span style={{ background: '#2A2118', color: '#D4A574', fontFamily: 'JetBrains Mono', fontSize: '11px', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>LOW</span>
-                      <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#FEF3C7', marginTop: '6px' }}>No graceful shutdown logic</p>
+                    <div style={{ background: '#F5E6D0', borderRadius: '8px', padding: '12px', borderLeft: '3px solid #3D2E1F' }}>
+                      <span style={{ background: '#EDE0D0', color: '#8B6F47', fontFamily: 'JetBrains Mono', fontSize: '11px', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>LOW</span>
+                      <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#3D2E1F', marginTop: '6px' }}>No graceful shutdown logic</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Fix label */}
                 <div className="rev-fix-label" style={{
-                  fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#D4A574',
+                  fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#8B6F47',
                   textAlign: 'center', padding: '16px', opacity: 0,
                 }}>
                   Fixing issues...
@@ -1391,11 +1407,11 @@
 
                 {/* PASS */}
                 <div className="rev-pass box-glow-gold" style={{
-                  background: '#1A1410', border: '1px solid #FBBF24', borderRadius: '12px',
+                  background: '#F5E6D0', border: '1px solid #FBBF24', borderRadius: '12px',
                   padding: '24px', textAlign: 'center', opacity: 0,
                 }}>
                   <div style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '28px', color: '#FBBF24' }}>PASS</div>
-                  <p style={{ fontFamily: 'Inter', fontSize: '14px', color: '#D4A574', marginTop: '8px' }}>All acceptance criteria verified</p>
+                  <p style={{ fontFamily: 'Inter', fontSize: '14px', color: '#92400E', marginTop: '8px' }}>All acceptance criteria verified</p>
                 </div>
               </div>
             </div>
@@ -1416,7 +1432,7 @@
               pin: true,
               start: 'top top',
               end: '+=250%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1460,7 +1476,7 @@
       );
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-circuit" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-circuit" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '600px', width: '90%' }}>
             <h2 className="cb-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '32px' }}>Circuit Breakers</h2>
 
@@ -1484,7 +1500,7 @@
               display: 'flex', justifyContent: 'center', gap: '12px', alignItems: 'center',
               margin: '12px 0 16px', fontFamily: 'Inter', fontSize: '14px',
             }}>
-              <span style={{ color: '#D4A574', textDecoration: 'line-through' }}>EXECUTE</span>
+              <span style={{ color: '#8B6F47', textDecoration: 'line-through' }}>EXECUTE</span>
               <svg width="20" height="12" viewBox="0 0 20 12"><path d="M2 6H18M14 2L18 6L14 10" stroke="#F97316" strokeWidth="2" fill="none" strokeLinecap="round" /></svg>
               <span style={{ color: '#F97316', fontWeight: 700 }}>DEBUG</span>
             </div>
@@ -1498,7 +1514,7 @@
 
             {/* Human intervention */}
             <div className="cb-human box-glow-amber" style={{
-              background: '#1A1410', border: '2px solid #F59E0B', borderRadius: '12px',
+              background: '#F5E6D0', border: '2px solid #F59E0B', borderRadius: '12px',
               padding: '20px', textAlign: 'center',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '8px' }}>
@@ -1506,11 +1522,11 @@
                   <circle cx="10" cy="10" r="8" stroke="#F59E0B" strokeWidth="1.5" />
                   <path d="M10 6V10M10 13V13.5" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
                 </svg>
-                <span style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '20px', color: '#FEF3C7' }}>
+                <span style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '20px', color: '#3D2E1F' }}>
                   HUMAN INTERVENTION REQUIRED
                 </span>
               </div>
-              <p style={{ fontFamily: 'Inter', fontSize: '14px', color: '#D4A574' }}>
+              <p style={{ fontFamily: 'Inter', fontSize: '14px', color: '#8B6F47' }}>
                 Forge pauses and waits for human guidance
               </p>
             </div>
@@ -1531,7 +1547,7 @@
               pin: true,
               start: 'top top',
               end: '+=200%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1559,16 +1575,16 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-context" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-context" style={{ background: '#FDF6EC' }}>
           <div className="ctx-content" style={{ maxWidth: '800px', width: '90%' }}>
             <h2 className="ctx-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '32px' }}>Context Reset</h2>
 
             {/* Context bar */}
             <div style={{ position: 'relative', marginBottom: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'JetBrains Mono', fontSize: '11px', color: '#78350F', marginBottom: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'JetBrains Mono', fontSize: '11px', color: '#92400E', marginBottom: '6px' }}>
                 {['0%', '20%', '40%', '60%', '80%', '100%'].map(l => <span key={l}>{l}</span>)}
               </div>
-              <div style={{ height: '24px', background: '#2A2118', borderRadius: '6px', overflow: 'hidden', position: 'relative' }}>
+              <div style={{ height: '24px', background: '#EDE0D0', borderRadius: '6px', overflow: 'hidden', position: 'relative' }}>
                 <div className="ctx-fill" style={{
                   height: '100%', width: '0%',
                   background: 'linear-gradient(90deg, #F59E0B, #F97316)',
@@ -1587,7 +1603,7 @@
 
             {/* Handoff doc */}
             <div className="ctx-handoff code-block" style={{ marginBottom: '24px', fontSize: '13px' }}>
-              <div style={{ color: '#D4A574', fontSize: '11px', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Handoff Summary</div>
+              <div style={{ color: '#8B6F47', fontSize: '11px', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Handoff Summary</div>
               <div style={{ color: '#FEF3C7', lineHeight: 1.8 }}>
                 <div>Completed: Tasks 1-5 of 9</div>
                 <div>Current: Task 6 (WebSocket Server) -- 40% done</div>
@@ -1628,7 +1644,7 @@
               pin: true,
               start: 'top top',
               end: '+=200%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1651,15 +1667,15 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-budget" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-budget" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '700px', width: '90%' }}>
             <h2 className="tb-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '32px' }}>Token Budget</h2>
 
             <div style={{ display: 'flex', gap: '32px' }}>
               {/* Budget bar */}
               <div style={{ width: '40px', position: 'relative' }}>
-                <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#D4A574', marginBottom: '8px', textAlign: 'center', whiteSpace: 'nowrap' }}>500K</div>
-                <div style={{ height: '300px', background: '#2A2118', borderRadius: '6px', overflow: 'hidden', position: 'relative' }}>
+                <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#8B6F47', marginBottom: '8px', textAlign: 'center', whiteSpace: 'nowrap' }}>500K</div>
+                <div style={{ height: '300px', background: '#EDE0D0', borderRadius: '6px', overflow: 'hidden', position: 'relative' }}>
                   <div className="tb-fill" style={{
                     position: 'absolute', bottom: 0, width: '100%', height: '100%',
                     background: '#F59E0B', borderRadius: '6px',
@@ -1674,22 +1690,22 @@
 
               {/* Task consumption */}
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px', justifyContent: 'center' }}>
-                <div className="tb-task-0" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#FEF3C7', padding: '8px 12px', background: '#1A1410', borderRadius: '8px' }}>
+                <div className="tb-task-0" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#3D2E1F', padding: '8px 12px', background: '#F5E6D0', borderRadius: '8px' }}>
                   <span>Database Schema</span>
-                  <span style={{ color: '#D4A574', fontFamily: 'JetBrains Mono', fontSize: '13px' }}>15,000 tokens</span>
+                  <span style={{ color: '#8B6F47', fontFamily: 'JetBrains Mono', fontSize: '13px' }}>15,000 tokens</span>
                 </div>
-                <div className="tb-task-1" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#FEF3C7', padding: '8px 12px', background: '#1A1410', borderRadius: '8px' }}>
+                <div className="tb-task-1" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#3D2E1F', padding: '8px 12px', background: '#F5E6D0', borderRadius: '8px' }}>
                   <span>Auth Module</span>
-                  <span style={{ color: '#D4A574', fontFamily: 'JetBrains Mono', fontSize: '13px' }}>45,000 tokens</span>
+                  <span style={{ color: '#8B6F47', fontFamily: 'JetBrains Mono', fontSize: '13px' }}>45,000 tokens</span>
                 </div>
-                <div className="tb-task-2" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#FEF3C7', padding: '8px 12px', background: '#1A1410', borderRadius: '8px' }}>
+                <div className="tb-task-2" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Inter', fontSize: '14px', color: '#3D2E1F', padding: '8px 12px', background: '#F5E6D0', borderRadius: '8px' }}>
                   <span>WebSocket Server</span>
                   <span style={{ color: '#F97316', fontFamily: 'JetBrains Mono', fontSize: '13px' }}>80,000 tokens (thorough)</span>
                 </div>
 
                 {/* Mode downgrade */}
                 <div className="tb-downgrade" style={{
-                  background: '#1A1410', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
+                  background: '#F5E6D0', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
                   padding: '12px 16px', marginTop: '8px',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
@@ -1697,7 +1713,7 @@
                     <svg width="16" height="10" viewBox="0 0 16 10"><path d="M2 5H14M10 1L14 5L10 9" stroke="#D4A574" strokeWidth="1.5" fill="none" strokeLinecap="round" /></svg>
                     <span style={{ background: '#D4A574', color: '#0D0907', fontFamily: 'JetBrains Mono', fontSize: '11px', padding: '2px 6px', borderRadius: '4px' }}>quick</span>
                   </div>
-                  <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#D4A574' }}>Budget low -- switching to quick mode</p>
+                  <p style={{ fontFamily: 'Inter', fontSize: '13px', color: '#8B6F47' }}>Budget low -- switching to quick mode</p>
                 </div>
               </div>
             </div>
@@ -1725,7 +1741,7 @@
               pin: true,
               start: 'top top',
               end: '+=300%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1746,13 +1762,13 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-verification" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-verification" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '700px', width: '90%' }}>
             <h2 className="vf-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '4px' }}>Phase Verification</h2>
-            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#D4A574', marginBottom: '16px' }}>forge-verifier</p>
+            <p style={{ fontFamily: 'JetBrains Mono', fontSize: '14px', color: '#8B6F47', marginBottom: '16px' }}>forge-verifier</p>
 
             {/* Progress bar */}
-            <div style={{ height: '4px', background: '#2A2118', borderRadius: '2px', marginBottom: '24px', overflow: 'hidden' }}>
+            <div style={{ height: '4px', background: '#EDE0D0', borderRadius: '2px', marginBottom: '24px', overflow: 'hidden' }}>
               <div className="vf-progress" style={{ height: '100%', width: '0%', background: '#F59E0B', borderRadius: '2px' }} />
             </div>
 
@@ -1760,15 +1776,15 @@
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
               {levels.map((level, i) => (
                 <div key={i} className={`vf-level-${i}`} style={{
-                  background: '#1A1410', borderRadius: '10px', padding: '16px',
-                  border: '1px solid #3D2E1F',
+                  background: '#F5E6D0', borderRadius: '10px', padding: '16px',
+                  border: '1px solid #D4A574',
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#FEF3C7' }}>{level.title}</span>
-                    <span style={{ fontFamily: 'Inter', fontSize: '13px', color: '#D4A574' }}>{level.desc}</span>
+                    <span style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#3D2E1F' }}>{level.title}</span>
+                    <span style={{ fontFamily: 'Inter', fontSize: '13px', color: '#8B6F47' }}>{level.desc}</span>
                   </div>
                   {level.checks.map((check, ci) => (
-                    <div key={ci} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FEF3C7', padding: '3px 0' }}>
+                    <div key={ci} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#3D2E1F', padding: '3px 0' }}>
                       <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7L5.5 9.5L11 4" stroke="#FBBF24" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
                       {check}
                     </div>
@@ -1779,7 +1795,7 @@
 
             {/* PHASE VERIFIED stamp */}
             <div className="vf-stamp box-glow-gold" style={{
-              textAlign: 'center', background: '#1A1410', border: '2px solid #FBBF24',
+              textAlign: 'center', background: '#F5E6D0', border: '2px solid #FBBF24',
               borderRadius: '12px', padding: '16px',
             }}>
               <span style={{ fontFamily: 'Inter', fontWeight: 800, fontSize: '24px', color: '#FBBF24' }}>PHASE VERIFIED</span>
@@ -1801,7 +1817,7 @@
               pin: true,
               start: 'top top',
               end: '+=250%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1827,51 +1843,51 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-backprop" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-backprop" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '800px', width: '90%' }}>
             <h2 className="bp-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '24px' }}>Backpropagation</h2>
 
             {/* Bug card */}
             <div className="bp-bug" style={{
-              background: '#1A1410', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
+              background: '#F5E6D0', borderLeft: '3px solid #F97316', borderRadius: '0 8px 8px 0',
               padding: '14px 16px', marginBottom: '24px',
             }}>
               <div style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#F97316', marginBottom: '4px' }}>Bug Detected</div>
               <div style={{ fontFamily: 'JetBrains Mono', fontSize: '13px', color: '#FEF3C7' }}>
                 TypeError: Cannot read property 'userId' of undefined
-                <br /><span style={{ color: '#D4A574' }}>in presence-engine.ts:42</span>
+                <br /><span style={{ color: '#8B6F47' }}>in presence-engine.ts:42</span>
               </div>
             </div>
 
             {/* Trace-back chain */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' }}>
-              <div className="bp-trace-0" style={{ background: '#2A2118', borderRadius: '8px', padding: '8px 14px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FEF3C7' }}>presence-engine.ts</div>
+              <div className="bp-trace-0" style={{ background: '#EDE0D0', borderRadius: '8px', padding: '8px 14px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#3D2E1F' }}>presence-engine.ts</div>
               <div className="bp-trace-arrow-0" style={{ width: '24px', height: '2px', background: '#F59E0B' }} />
-              <div className="bp-trace-1" style={{ background: '#2A2118', borderRadius: '8px', padding: '8px 14px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FEF3C7' }}>auth module</div>
+              <div className="bp-trace-1" style={{ background: '#EDE0D0', borderRadius: '8px', padding: '8px 14px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#3D2E1F' }}>auth module</div>
               <div className="bp-trace-arrow-1" style={{ width: '24px', height: '2px', background: '#F59E0B' }} />
               <div className="bp-trace-2 box-glow-amber" style={{ background: '#92400E', borderRadius: '8px', padding: '8px 14px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FBBF24', border: '1px solid #F59E0B' }}>Spec R004</div>
             </div>
 
             {/* Spec gap */}
             <div className="bp-gap" style={{
-              background: '#1A1410', borderRadius: '8px', padding: '14px', border: '1px solid #3D2E1F', marginBottom: '12px',
+              background: '#F5E6D0', borderRadius: '8px', padding: '14px', border: '1px solid #D4A574', marginBottom: '12px',
             }}>
               <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '14px', color: '#F97316', marginBottom: '6px' }}>Spec Gap Identified</div>
-              <p style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#D4A574' }}>
+              <p style={{ fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#8B6F47' }}>
                 No requirement for unauthenticated user handling in presence
               </p>
             </div>
 
             {/* Spec update */}
             <div className="bp-update code-block" style={{ marginBottom: '16px' }}>
-              <div style={{ color: '#D4A574', fontSize: '11px', marginBottom: '6px' }}>spec-chat.md (updated)</div>
+              <div style={{ color: '#8B6F47', fontSize: '11px', marginBottom: '6px' }}>spec-chat.md (updated)</div>
               <div style={{ fontFamily: 'JetBrains Mono', fontSize: '13px', color: '#FBBF24' }}>
                 + R004-A: Presence engine MUST validate user session before tracking
               </div>
             </div>
 
             {/* Regression test */}
-            <div className="bp-regtest" style={{ background: '#1A1410', borderRadius: '10px', padding: '14px', border: '1px solid #3D2E1F' }}>
+            <div className="bp-regtest" style={{ background: '#F5E6D0', borderRadius: '10px', padding: '14px', border: '1px solid #D4A574' }}>
               <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '14px', color: '#FBBF24', marginBottom: '8px' }}>Regression Test Generated</div>
               <div className="code-block" style={{ fontSize: '12px', marginBottom: '8px' }}>
                 <code style={{ color: '#FEF3C7' }}>{`test('presence rejects\n  unauthenticated users', () => {\n  expect(() => track(null))\n    .toThrow('Unauthorized');\n});`}</code>
@@ -1895,7 +1911,7 @@
               pin: true,
               start: 'top top',
               end: '+=250%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -1923,14 +1939,14 @@
       }, []);
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-multirepo" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-multirepo" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '900px', width: '90%' }}>
             <h2 className="mr-title" style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: '48px', color: '#F59E0B', marginBottom: '8px' }}>Multi-Repo</h2>
 
             {/* API-first arrow */}
             <div className="mr-arrow" style={{
               display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px',
-              fontFamily: 'Inter', fontSize: '13px', color: '#D4A574',
+              fontFamily: 'Inter', fontSize: '13px', color: '#8B6F47',
             }}>
               <span style={{ color: '#F97316' }}>chat-api</span>
               <svg width="60" height="12" viewBox="0 0 60 12"><path d="M2 6H58M52 2L58 6L52 10" stroke="#78350F" strokeWidth="1.5" fill="none" strokeLinecap="round" /></svg>
@@ -1940,11 +1956,11 @@
 
             <div style={{ display: 'flex', gap: '20px', marginBottom: '24px' }}>
               {/* API panel */}
-              <div className="mr-api" style={{ flex: 1, background: '#1A1410', borderRadius: '10px', borderTop: '3px solid #F97316', padding: '16px' }}>
+              <div className="mr-api" style={{ flex: 1, background: '#F5E6D0', borderRadius: '10px', borderTop: '3px solid #F97316', padding: '16px' }}>
                 <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#F97316', marginBottom: '12px' }}>chat-api</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {['POST /api/messages', 'GET /api/messages/:channelId', 'WS /api/realtime'].map((ep, i) => (
-                    <div key={i} className={`mr-endpoint-${i}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#FEF3C7' }}>
+                    <div key={i} className={`mr-endpoint-${i}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'JetBrains Mono', fontSize: '12px', color: '#3D2E1F' }}>
                       <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6L4.5 8.5L10 3" stroke="#FBBF24" strokeWidth="1.5" fill="none" strokeLinecap="round" /></svg>
                       {ep}
                     </div>
@@ -1953,7 +1969,7 @@
               </div>
 
               {/* Web panel */}
-              <div className="mr-web" style={{ flex: 1, background: '#1A1410', borderRadius: '10px', borderTop: '3px solid #FBBF24', padding: '16px' }}>
+              <div className="mr-web" style={{ flex: 1, background: '#F5E6D0', borderRadius: '10px', borderTop: '3px solid #FBBF24', padding: '16px' }}>
                 <div style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: '16px', color: '#FBBF24', marginBottom: '12px' }}>chat-web</div>
                 <div className="mr-frontend-code code-block" style={{ fontSize: '12px' }}>
                   <code style={{ color: '#FEF3C7' }}>
@@ -1973,7 +1989,7 @@
               ].map((commit, i) => (
                 <div key={i} className={`mr-commit-${i}`} style={{ display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
                   <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: commit.color, flexShrink: 0 }} />
-                  <span style={{ fontFamily: 'JetBrains Mono', fontSize: '10px', color: '#D4A574' }}>{commit.label}</span>
+                  <span style={{ fontFamily: 'JetBrains Mono', fontSize: '10px', color: '#8B6F47' }}>{commit.label}</span>
                   {i < 3 && <div style={{ width: '20px', height: '1px', background: '#78350F' }} />}
                 </div>
               ))}
@@ -1981,8 +1997,8 @@
 
             {/* Cross-repo rules */}
             <div className="mr-rules code-block" style={{ fontSize: '12px', display: 'inline-block' }}>
-              <span style={{ color: '#D4A574' }}>Cross-Repo Rules:</span>{' '}
-              <span style={{ color: '#FEF3C7' }}>commit_in_source: true, api_first: true, shared_specs: true</span>
+              <span style={{ color: '#8B6F47' }}>Cross-Repo Rules:</span>{' '}
+              <span style={{ color: '#3D2E1F' }}>commit_in_source: true, api_first: true, shared_specs: true</span>
             </div>
           </div>
         </div>
@@ -2000,7 +2016,7 @@
               trigger: containerRef.current,
               start: 'top 80%',
               end: 'top 20%',
-              scrub: 1,
+              scrub: 0.5,
             },
           });
 
@@ -2024,7 +2040,7 @@
       const tasks = ['Database Schema', 'Auth Module', 'Project Scaffold', 'WebSocket Server', 'Message Service', 'Presence Engine', 'Chat UI', 'E2E Tests', 'Deploy'];
 
       return (
-        <div ref={containerRef} className="chapter" id="chapter-complete" style={{ background: '#0D0907' }}>
+        <div ref={containerRef} className="chapter" id="chapter-complete" style={{ background: '#FDF6EC' }}>
           <div style={{ maxWidth: '800px', width: '90%', textAlign: 'center' }}>
             <h2 className="cmp-title" style={{ fontFamily: 'Inter', fontWeight: 800, fontSize: '72px', color: '#FBBF24', marginBottom: '32px' }}>Complete</h2>
 
@@ -2038,7 +2054,7 @@
                 return (
                   <g key={i}>
                     <rect className={`cmp-node-${i}`} x={x} y={y} width="140" height="36" rx="8" fill="#92400E" />
-                    <text x={x + 70} y={y + 22} textAnchor="middle" fill="#FEF3C7" fontFamily="Inter" fontSize="10" fontWeight="500">{task}</text>
+                    <text x={x + 70} y={y + 22} textAnchor="middle" fill="#3D2E1F" fontFamily="Inter" fontSize="10" fontWeight="500">{task}</text>
                   </g>
                 );
               })}
@@ -2054,19 +2070,19 @@
                 { label: 'Tests Passing', value: '47/47', color: '#FBBF24' },
                 { label: 'Review Verdict', value: 'PASS', color: '#FBBF24' },
                 { label: 'Token Usage', value: '312K / 500K', color: '#F59E0B' },
-                { label: 'Context Resets', value: '1', color: '#D4A574' },
-                { label: 'Circuit Breakers', value: '0', color: '#D4A574' },
+                { label: 'Context Resets', value: '1', color: '#8B6F47' },
+                { label: 'Circuit Breakers', value: '0', color: '#8B6F47' },
               ].map((stat, i) => (
-                <div key={i} style={{ background: '#1A1410', borderRadius: '8px', padding: '12px', textAlign: 'center' }}>
+                <div key={i} style={{ background: '#F5E6D0', borderRadius: '8px', padding: '12px', textAlign: 'center' }}>
                   <div style={{ fontFamily: 'JetBrains Mono', fontSize: '18px', fontWeight: 700, color: stat.color }}>{stat.value}</div>
-                  <div style={{ fontFamily: 'Inter', fontSize: '11px', color: '#D4A574', marginTop: '4px' }}>{stat.label}</div>
+                  <div style={{ fontFamily: 'Inter', fontSize: '11px', color: '#8B6F47', marginTop: '4px' }}>{stat.label}</div>
                 </div>
               ))}
             </div>
 
             {/* Final tagline */}
             <p className="cmp-tagline" style={{
-              fontFamily: 'Inter', fontWeight: 600, fontSize: '24px', color: '#FEF3C7',
+              fontFamily: 'Inter', fontWeight: 600, fontSize: '24px', color: '#3D2E1F',
             }}>
               From spec to shipped. Autonomously.
             </p>
@@ -2092,14 +2108,14 @@
       return (
         <div style={{
           position: 'fixed', bottom: '20px', left: '50%', transform: 'translateX(-50%)',
-          background: '#1A1410', border: '1px solid #78350F', borderRadius: '8px',
+          background: '#FFFBEB', border: '1px solid #D4A574', borderRadius: '8px',
           padding: '10px 16px', zIndex: 10000,
           display: 'flex', alignItems: 'center', gap: '12px',
-          fontFamily: 'Inter', fontSize: '14px', color: '#D4A574',
+          fontFamily: 'Inter', fontSize: '14px', color: '#8B6F47',
         }}>
           Best viewed on screens 1280px or wider
           <button onClick={() => setDismissed(true)} style={{
-            background: 'none', border: 'none', color: '#D4A574', cursor: 'pointer', fontSize: '16px',
+            background: 'none', border: 'none', color: '#8B6F47', cursor: 'pointer', fontSize: '16px',
           }}>x</button>
         </div>
       );
